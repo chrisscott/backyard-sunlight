@@ -85,7 +85,10 @@
               <span id="hdrSunPos" class="text-[var(--muted-foreground)]">Elev --° · Az --°</span>
               <span id="hdrDaylight" class="text-[var(--muted-foreground)] hidden sm:inline">Rise -- · Noon -- · Set --</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <span id="hdrWeatherBadge" class="hidden px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-mono tabular-nums">
+                --
+              </span>
               <span id="hdrFoliageBadge" class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs">
                 Leaf-off (Spring)
               </span>
@@ -187,6 +190,87 @@
             </div>
           </div>
         </section>
+
+        <!-- Weather Forecast Card for Selected Date -->
+        <section id="weatherCard" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Weather Forecast</h2>
+              <span id="wxDateLbl" class="font-mono text-[var(--muted-foreground)]">--</span>
+              <span id="wxSourceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+                Loading…
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
+              <button id="btnWxRetry" class="hidden text-[var(--link)] hover:underline">Retry</button>
+              <span>Open-Meteo</span>
+            </div>
+          </div>
+
+          <div id="wxStatusMsg" class="text-[var(--muted-foreground)] py-1">
+            Fetching forecast for selected date…
+          </div>
+
+          <div id="wxContent" class="hidden space-y-2.5">
+            <!-- Notice shown for future dates beyond the 16-day forecast window -->
+            <div id="wxPriorYearNotice" class="hidden rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300 leading-snug"></div>
+
+            <!-- Daily Summary + Active Hour Readout -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+              <!-- Daily Overview -->
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span id="wxDayIcon" class="text-2xl leading-none shrink-0" aria-hidden="true">☀️</span>
+                  <div class="min-w-0">
+                    <div id="wxDayCond" class="font-semibold text-[var(--foreground)] truncate">--</div>
+                    <div id="wxDayMeta" class="text-[11px] text-[var(--muted-foreground)] font-mono tabular-nums mt-0.5">--</div>
+                    <div id="wxDayFeels" class="text-[11px] text-[var(--muted-foreground)] font-mono tabular-nums">--</div>
+                  </div>
+                </div>
+                <div class="text-right font-mono tabular-nums shrink-0">
+                  <div class="text-sm font-semibold text-[var(--foreground)]">
+                    <span id="wxHigh">--°</span><span class="text-[var(--muted-foreground)] font-normal"> / </span><span id="wxLow" class="text-[var(--muted-foreground)] font-normal">--°</span>
+                  </div>
+                  <div id="wxSunHrs" class="text-[11px] text-[var(--muted-foreground)]">--</div>
+                </div>
+              </div>
+
+              <!-- Selected Time Hour Detail (Temp, Feels Like, Wind Speed) -->
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="wxHourTitle" class="font-semibold text-[var(--foreground)] font-mono tabular-nums truncate">At --</span>
+                    <span id="wxSkyPill" class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">--</span>
+                  </div>
+                  <span id="wxHourDetails" class="text-[11px] text-[var(--muted-foreground)] font-mono tabular-nums shrink-0">--</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 font-mono tabular-nums">
+                  <div class="rounded-md bg-[var(--card)] border border-[var(--border)] px-2 py-1">
+                    <div class="text-[10px] text-[var(--muted-foreground)] font-sans">Temp</div>
+                    <div id="wxHourTemp" class="text-xs font-semibold text-[var(--foreground)]">--°F</div>
+                  </div>
+                  <div class="rounded-md bg-[var(--card)] border border-[var(--border)] px-2 py-1">
+                    <div class="text-[10px] text-[var(--muted-foreground)] font-sans">Feels Like</div>
+                    <div id="wxHourFeels" class="text-xs font-semibold text-[var(--foreground)]">--°F</div>
+                  </div>
+                  <div class="rounded-md bg-[var(--card)] border border-[var(--border)] px-2 py-1">
+                    <div class="text-[10px] text-[var(--muted-foreground)] font-sans">Wind</div>
+                    <div id="wxHourWind" class="text-xs font-semibold text-[var(--foreground)] truncate">-- mph</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Hourly Strip (Click any hour to scrub map) -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] text-[var(--muted-foreground)]">
+                <span id="wxStripTitle">Hourly Sky &amp; Temperature (click an hour to scrub)</span>
+                <span id="wxStripNote"></span>
+              </div>
+              <div id="wxHourlyStrip" class="tab-scroll flex gap-1 overflow-x-auto pb-1"></div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- Right Column: Sunlight Q&A Planner + Site Controls -->
@@ -255,6 +339,12 @@
             </div>
 
             <p id="qaSummary" class="text-[var(--foreground)] leading-relaxed"></p>
+
+            <!-- Weather Check for Recommended Window -->
+            <div id="qaWeatherStrip" class="hidden rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 flex items-center gap-2 text-[11px] text-[var(--foreground)]">
+              <span id="qaWxIcon" class="text-sm leading-none shrink-0">☀️</span>
+              <span id="qaWxText" class="leading-snug min-w-0"></span>
+            </div>
 
             <!-- Metrics row -->
             <div id="qaMetrics" class="grid grid-cols-3 gap-1.5 pt-1">
@@ -2048,6 +2138,7 @@ function updateHUD(sun, times, cfg) {
   // Update probe info if pinned
   if (state.probe) updateProbeReadout();
   drawCurveChart();
+  syncWeatherForSelectedDate();
 }
 
 function updateProbeReadout() {
@@ -2184,7 +2275,525 @@ function drawCurveChart() {
 }
 
 // ============================================================================
-// 8. INTERACTIONS & CONTROLS WIRING
+// 8. WEATHER FORECAST & HISTORICAL / SEASONAL CLIMATE ENGINE (Open-Meteo)
+// ============================================================================
+const weatherCache = new Map(); // dateStr -> { status: "loading"|"ready"|"error", source, daily, hourly, note, errorMsg }
+let forecastWindowPromise = null;
+let forecastRange = null; // { minDate, maxDate }
+let lastWxCardKey = "";
+let lastWxHourKey = "";
+
+function decodeWMO(code, cloudPct = null) {
+  const c = code == null ? null : Number(code);
+  if (c === 0) return { icon: "☀️", label: "Clear Sky" };
+  if (c === 1) return { icon: "🌤️", label: "Mainly Clear" };
+  if (c === 2) return { icon: "⛅", label: "Partly Cloudy" };
+  if (c === 3) return { icon: "☁️", label: "Overcast" };
+  if (c === 45 || c === 48) return { icon: "🌫️", label: "Fog" };
+  if (c >= 51 && c <= 55) return { icon: "🌦️", label: "Drizzle" };
+  if (c === 56 || c === 57) return { icon: "🌧️", label: "Freezing Drizzle" };
+  if (c === 61 || c === 63) return { icon: "🌧️", label: "Rain" };
+  if (c === 65) return { icon: "🌧️", label: "Heavy Rain" };
+  if (c === 66 || c === 67) return { icon: "🌧️", label: "Freezing Rain" };
+  if (c >= 71 && c <= 77) return { icon: "❄️", label: "Snow" };
+  if (c >= 80 && c <= 82) return { icon: "🌦️", label: "Rain Showers" };
+  if (c === 85 || c === 86) return { icon: "🌨️", label: "Snow Showers" };
+  if (c >= 95) return { icon: "⛈️", label: "Thunderstorm" };
+  if (cloudPct !== null) {
+    if (cloudPct <= 20) return { icon: "☀️", label: "Mostly Clear" };
+    if (cloudPct <= 50) return { icon: "⛅", label: "Partly Cloudy" };
+    if (cloudPct <= 80) return { icon: "🌥️", label: "Mostly Cloudy" };
+    return { icon: "☁️", label: "Overcast" };
+  }
+  return { icon: "🌤️", label: "Fair" };
+}
+
+function skyClarityInfo(cloudPct, precipProb = null) {
+  if (precipProb !== null && precipProb >= 50) {
+    return { label: "Rain Likely", cls: "bg-sky-500/15 text-sky-600 dark:text-sky-400" };
+  }
+  if (cloudPct <= 20) return { label: "Clear Skies", cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400" };
+  if (cloudPct <= 50) return { label: "Partly Sunny", cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" };
+  if (cloudPct <= 80) return { label: "Mostly Cloudy", cls: "bg-slate-500/15 text-slate-600 dark:text-slate-300" };
+  return { label: "Overcast", cls: "bg-slate-500/20 text-slate-600 dark:text-slate-300" };
+}
+
+function addDaysUTC(dateStr, deltaDays) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+function formatDateLong(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
+function parseOpenMeteoDay(json, dayIdx, source, note = "") {
+  const d = json.daily;
+  const h = json.hourly;
+  const dateStr = d.time[dayIdx];
+  const hourly = [];
+  if (h && h.time) {
+    const startIdx = dayIdx * 24;
+    for (let hr = 0; hr < 24; hr++) {
+      const i = startIdx + hr;
+      if (i >= h.time.length) break;
+      hourly.push({
+        hour: hr,
+        temp: h.temperature_2m ? h.temperature_2m[i] : null,
+        feels: h.apparent_temperature ? h.apparent_temperature[i] : null,
+        cloud: h.cloud_cover ? h.cloud_cover[i] : 0,
+        precipProb: h.precipitation_probability ? h.precipitation_probability[i] : null,
+        wind: h.wind_speed_10m ? h.wind_speed_10m[i] : null,
+        windDir: h.wind_direction_10m ? h.wind_direction_10m[i] : null,
+        gust: h.wind_gusts_10m ? h.wind_gusts_10m[i] : null,
+        code: h.weather_code ? h.weather_code[i] : null
+      });
+    }
+  }
+  return {
+    status: "ready",
+    source,
+    note,
+    dateStr,
+    daily: {
+      code: d.weather_code ? d.weather_code[dayIdx] : null,
+      tMax: d.temperature_2m_max ? d.temperature_2m_max[dayIdx] : null,
+      tMin: d.temperature_2m_min ? d.temperature_2m_min[dayIdx] : null,
+      feelsMax: d.apparent_temperature_max ? d.apparent_temperature_max[dayIdx] : null,
+      feelsMin: d.apparent_temperature_min ? d.apparent_temperature_min[dayIdx] : null,
+      precipProbMax: d.precipitation_probability_max ? d.precipitation_probability_max[dayIdx] : null,
+      precipSum: d.precipitation_sum ? d.precipitation_sum[dayIdx] : null,
+      windMax: d.wind_speed_10m_max ? d.wind_speed_10m_max[dayIdx] : null,
+      gustMax: d.wind_gusts_10m_max ? d.wind_gusts_10m_max[dayIdx] : null,
+      uvMax: d.uv_index_max ? d.uv_index_max[dayIdx] : null,
+      sunshineHrs: d.sunshine_duration && d.sunshine_duration[dayIdx] != null ? d.sunshine_duration[dayIdx] / 3600 : null
+    },
+    hourly
+  };
+}
+
+function loadForecastWindow(force = false) {
+  if (forecastWindowPromise && !force) return forecastWindowPromise;
+  const tz = encodeURIComponent(GIS.meta.timezone);
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${GIS.meta.lat}&longitude=${GIS.meta.lon}` +
+    `&timezone=${tz}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch` +
+    `&past_days=2&forecast_days=16` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunshine_duration` +
+    `&hourly=temperature_2m,apparent_temperature,cloud_cover,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m`;
+
+  forecastWindowPromise = fetch(url)
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then(json => {
+      if (!json.daily || !json.daily.time || !json.daily.time.length) {
+        throw new Error("Empty forecast payload");
+      }
+      const times = json.daily.time;
+      forecastRange = { minDate: times[0], maxDate: times[times.length - 1] };
+      for (let i = 0; i < times.length; i++) {
+        weatherCache.set(times[i], parseOpenMeteoDay(json, i, "forecast"));
+      }
+      return forecastRange;
+    })
+    .catch(err => {
+      forecastWindowPromise = null;
+      throw err;
+    });
+  return forecastWindowPromise;
+}
+
+async function fetchWeatherForDate(dateStr, force = false) {
+  if (!force && weatherCache.has(dateStr)) {
+    const existing = weatherCache.get(dateStr);
+    if (existing.status === "ready" || existing.status === "loading") return existing;
+  }
+
+  weatherCache.set(dateStr, { status: "loading", dateStr });
+  if (state.dateStr === dateStr) renderWeatherUI(true);
+
+  try {
+    await loadForecastWindow(force);
+    if (weatherCache.has(dateStr) && weatherCache.get(dateStr).status === "ready") {
+      renderWeatherUI(true);
+      renderQAWeather();
+      return weatherCache.get(dateStr);
+    }
+
+    const tz = encodeURIComponent(GIS.meta.timezone);
+    const minFc = forecastRange ? forecastRange.minDate : getTodayDateStr();
+
+    if (dateStr < minFc) {
+      // Observed historical weather for an exact past date
+      const url =
+        `https://archive-api.open-meteo.com/v1/archive?latitude=${GIS.meta.lat}&longitude=${GIS.meta.lon}` +
+        `&timezone=${tz}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch` +
+        `&start_date=${dateStr}&end_date=${dateStr}` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration` +
+        `&hourly=temperature_2m,apparent_temperature,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Archive HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json.daily || !json.daily.time || !json.daily.time.length) throw new Error("No archive data");
+      const entry = parseOpenMeteoDay(json, 0, "observed", "Observed historical weather");
+      weatherCache.set(dateStr, entry);
+    } else {
+      // Future date beyond 16-day forecast: 7-day seasonal typical window centered on same calendar date in most recent completed year
+      const [, mm, dd] = dateStr.split("-").map(Number);
+      const minYear = parseInt(minFc.slice(0, 4), 10);
+      let refYear = minYear;
+      const safeDay = (mm === 2 && dd === 29) ? 28 : dd;
+      const mkDate = y => `${y}-${String(mm).padStart(2, "0")}-${String(safeDay).padStart(2, "0")}`;
+      let refCenter = mkDate(refYear);
+      // Ensure the entire +3d window is safely in the archive (at least 7 days before minFc)
+      while (addDaysUTC(refCenter, 7) >= minFc) {
+        refYear -= 1;
+        refCenter = mkDate(refYear);
+      }
+      const sDate = addDaysUTC(refCenter, -3);
+      const eDate = addDaysUTC(refCenter, 3);
+      const url =
+        `https://archive-api.open-meteo.com/v1/archive?latitude=${GIS.meta.lat}&longitude=${GIS.meta.lon}` +
+        `&timezone=${tz}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch` +
+        `&start_date=${sDate}&end_date=${eDate}` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration` +
+        `&hourly=temperature_2m,apparent_temperature,cloud_cover,wind_speed_10m,wind_gusts_10m`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Climate HTTP ${res.status}`);
+      const json = await res.json();
+      const d = json.daily, h = json.hourly;
+      const nDays = (d && d.time) ? d.time.length : 0;
+      if (!nDays) throw new Error("No seasonal data");
+
+      const avgArr = arr => {
+        if (!arr) return null;
+        const vals = arr.filter(v => v != null);
+        return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      };
+      const wetDays = d.precipitation_sum ? d.precipitation_sum.filter(v => v != null && v >= 0.04).length : 0;
+      const hourly = [];
+      for (let hr = 0; hr < 24; hr++) {
+        let tSum = 0, tN = 0, fSum = 0, fN = 0, cSum = 0, cN = 0, wSum = 0, wN = 0, gSum = 0, gN = 0;
+        for (let di = 0; di < nDays; di++) {
+          const idx = di * 24 + hr;
+          if (h.temperature_2m && h.temperature_2m[idx] != null) { tSum += h.temperature_2m[idx]; tN++; }
+          if (h.apparent_temperature && h.apparent_temperature[idx] != null) { fSum += h.apparent_temperature[idx]; fN++; }
+          if (h.cloud_cover && h.cloud_cover[idx] != null) { cSum += h.cloud_cover[idx]; cN++; }
+          if (h.wind_speed_10m && h.wind_speed_10m[idx] != null) { wSum += h.wind_speed_10m[idx]; wN++; }
+          if (h.wind_gusts_10m && h.wind_gusts_10m[idx] != null) { gSum += h.wind_gusts_10m[idx]; gN++; }
+        }
+        const avgCloud = cN ? cSum / cN : 35;
+        hourly.push({
+          hour: hr,
+          temp: tN ? tSum / tN : null,
+          feels: fN ? fSum / fN : null,
+          cloud: avgCloud,
+          precipProb: Math.round((wetDays / nDays) * 100),
+          wind: wN ? wSum / wN : null,
+          windDir: null,
+          gust: gN ? gSum / gN : null,
+          code: null
+        });
+      }
+      const avgMidCloud = avgArr(hourly.slice(9, 17).map(x => x.cloud));
+      const sunSec = avgArr(d.sunshine_duration);
+      weatherCache.set(dateStr, {
+        status: "ready",
+        source: "typical",
+        refYear,
+        refCenter,
+        note: `Based on prior year's weather (${refYear}, 7-day avg around ${refCenter.slice(5)})`,
+        dateStr,
+        daily: {
+          code: null,
+          avgCloud: avgMidCloud,
+          tMax: avgArr(d.temperature_2m_max),
+          tMin: avgArr(d.temperature_2m_min),
+          feelsMax: avgArr(d.apparent_temperature_max),
+          feelsMin: avgArr(d.apparent_temperature_min),
+          precipProbMax: Math.round((wetDays / nDays) * 100),
+          precipSum: avgArr(d.precipitation_sum),
+          windMax: avgArr(d.wind_speed_10m_max),
+          gustMax: avgArr(d.wind_gusts_10m_max),
+          uvMax: null,
+          sunshineHrs: sunSec != null ? sunSec / 3600 : null
+        },
+        hourly
+      });
+    }
+  } catch (err) {
+    weatherCache.set(dateStr, {
+      status: "error",
+      dateStr,
+      errorMsg: err && err.message ? err.message : "Network error"
+    });
+  }
+
+  renderWeatherUI(true);
+  renderQAWeather();
+  return weatherCache.get(dateStr);
+}
+
+function syncWeatherForSelectedDate() {
+  const dateStr = state.dateStr;
+  if (!weatherCache.has(dateStr)) {
+    fetchWeatherForDate(dateStr);
+  } else {
+    renderWeatherUI(false);
+  }
+  renderQAWeather();
+}
+
+function renderWeatherUI(forceRebuild = false) {
+  const dateStr = state.dateStr;
+  const entry = weatherCache.get(dateStr);
+  const hourIdx = Math.max(0, Math.min(23, Math.round(state.minutes / 60)));
+  const status = entry ? entry.status : "loading";
+  const cardKey = `${dateStr}|${status}|${entry && entry.source ? entry.source : ""}`;
+  const hourKey = `${cardKey}|${hourIdx}`;
+
+  if (!forceRebuild && cardKey === lastWxCardKey && hourKey === lastWxHourKey) return;
+
+  const lblDate = document.getElementById("wxDateLbl");
+  const badge = document.getElementById("wxSourceBadge");
+  const statusMsg = document.getElementById("wxStatusMsg");
+  const content = document.getElementById("wxContent");
+  const btnRetry = document.getElementById("btnWxRetry");
+  const hdrPill = document.getElementById("hdrWeatherBadge");
+
+  lblDate.textContent = formatDateLong(dateStr);
+
+  if (!entry || entry.status === "loading") {
+    badge.textContent = "Loading…";
+    badge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]";
+    statusMsg.textContent = "Fetching weather forecast for " + formatDateLong(dateStr) + "…";
+    statusMsg.classList.remove("hidden");
+    content.classList.add("hidden");
+    btnRetry.classList.add("hidden");
+    hdrPill.classList.add("hidden");
+    lastWxCardKey = cardKey;
+    lastWxHourKey = hourKey;
+    return;
+  }
+
+  if (entry.status === "error") {
+    badge.textContent = "Unavailable";
+    badge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25";
+    statusMsg.textContent = "Weather forecast unavailable right now (offline or blocked). Sunlight physics still work 100% locally.";
+    statusMsg.classList.remove("hidden");
+    content.classList.add("hidden");
+    btnRetry.classList.remove("hidden");
+    hdrPill.classList.add("hidden");
+    lastWxCardKey = cardKey;
+    lastWxHourKey = hourKey;
+    return;
+  }
+
+  statusMsg.classList.add("hidden");
+  content.classList.remove("hidden");
+  btnRetry.classList.add("hidden");
+
+  // Rebuild daily summary + hourly strip only when date/status changed
+  if (forceRebuild || cardKey !== lastWxCardKey) {
+    const priorNotice = document.getElementById("wxPriorYearNotice");
+    if (entry.source === "forecast") {
+      badge.textContent = "Live 16-Day Forecast";
+      badge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25";
+      priorNotice.classList.add("hidden");
+    } else if (entry.source === "observed") {
+      badge.textContent = "Observed History";
+      badge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/25";
+      priorNotice.classList.add("hidden");
+    } else {
+      const yrLbl = entry.refYear ? `${entry.refYear}` : "Prior Year";
+      badge.textContent = `Based on ${yrLbl} Weather (No Forecast)`;
+      badge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25";
+      priorNotice.innerHTML = `<strong>No live forecast available for this date yet</strong> (forecasts cover up to 16 days out). Showing estimates based on the prior year's weather (${yrLbl}, 7-day average around this calendar date).`;
+      priorNotice.classList.remove("hidden");
+    }
+
+    const d = entry.daily;
+    // Open-Meteo daily.weather_code is the 24h max (so overnight clouds can report "Overcast" on a sunny day).
+    // Preserve precip/fog/storm codes (>= 45), otherwise derive daytime (9 AM–4 PM) sky condition from hourly cloud cover.
+    const dayHrs = entry.hourly.slice(9, 17).filter(x => x && x.cloud != null);
+    const dayAvgCloud = dayHrs.length ? dayHrs.reduce((a, b) => a + b.cloud, 0) / dayHrs.length : (d.avgCloud != null ? d.avgCloud : null);
+    const effectiveCode = (d.code != null && d.code >= 45) ? d.code : null;
+    const dayWmo = decodeWMO(effectiveCode, dayAvgCloud);
+    document.getElementById("wxDayIcon").textContent = dayWmo.icon;
+    document.getElementById("wxDayCond").textContent = entry.source === "typical"
+      ? `${dayWmo.label} (${entry.refYear || "prior yr"} avg)`
+      : dayWmo.label;
+
+    const metaParts = [];
+    if (d.precipProbMax != null) metaParts.push(`${Math.round(d.precipProbMax)}% precip`);
+    else if (d.precipSum != null) metaParts.push(`${d.precipSum.toFixed(2)}" precip`);
+    if (d.windMax != null) {
+      const gustTxt = (d.gustMax != null && d.gustMax >= d.windMax + 5) ? ` (gusts ${Math.round(d.gustMax)})` : "";
+      metaParts.push(`Wind ${Math.round(d.windMax)} mph${gustTxt}`);
+    }
+    if (d.uvMax != null) metaParts.push(`UV ${d.uvMax.toFixed(1)}`);
+    document.getElementById("wxDayMeta").textContent = metaParts.join(" · ") || "--";
+    document.getElementById("wxDayFeels").textContent = (d.feelsMax != null && d.feelsMin != null)
+      ? `Feels like ${Math.round(d.feelsMax)}° / ${Math.round(d.feelsMin)}°F`
+      : "";
+
+    document.getElementById("wxHigh").textContent = d.tMax != null ? `${Math.round(d.tMax)}°` : "--°";
+    document.getElementById("wxLow").textContent = d.tMin != null ? `${Math.round(d.tMin)}°F` : "--°F";
+    document.getElementById("wxSunHrs").textContent = d.sunshineHrs != null ? `${d.sunshineHrs.toFixed(1)}h bright sun` : "";
+
+    document.getElementById("wxStripTitle").textContent = entry.source === "typical"
+      ? `Prior-Year (${entry.refYear || "prev yr"}) Avg Temp, Feels Like & Wind (click an hour to scrub)`
+      : "Hourly Temp, Feels Like & Wind (click an hour to scrub)";
+    document.getElementById("wxStripNote").textContent = entry.source === "typical" ? "" : (entry.note || "");
+
+    // Build clickable hourly tiles (6 AM to 8 PM)
+    const strip = document.getElementById("wxHourlyStrip");
+    strip.innerHTML = "";
+    for (let hr = 6; hr <= 20; hr++) {
+      const hObj = entry.hourly[hr];
+      if (!hObj) continue;
+      const wmo = decodeWMO(hObj.code, hObj.cloud);
+      const hrLbl = `${hr % 12 || 12}${hr >= 12 ? "p" : "a"}`;
+      const showRain = hObj.precipProb != null && hObj.precipProb >= 30 && entry.source === "forecast";
+      const skyTxt = showRain ? `💧${Math.round(hObj.precipProb)}%` : `☁️${Math.round(hObj.cloud)}%`;
+      const feelsTxt = hObj.feels != null ? `fl ${Math.round(hObj.feels)}°` : "";
+      const windTxt = hObj.wind != null ? `💨${Math.round(hObj.wind)}` : "";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.wxHour = String(hr);
+      btn.title = `${fmtTime(hr * 60)}: ${hObj.temp != null ? Math.round(hObj.temp) + "°F" : "--"} (feels ${hObj.feels != null ? Math.round(hObj.feels) + "°F" : "--"}), wind ${hObj.wind != null ? Math.round(hObj.wind) + " mph" : "--"}, ${Math.round(hObj.cloud)}% clouds`;
+      btn.className = "wx-hr-btn flex-1 min-w-[54px] px-1.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-center font-mono tabular-nums transition-colors cursor-pointer";
+      btn.innerHTML =
+        `<div class="text-[10px] text-[var(--muted-foreground)]">${hrLbl}</div>` +
+        `<div class="text-sm leading-tight my-0.5">${wmo.icon}</div>` +
+        `<div class="text-[11px] font-semibold text-[var(--foreground)]">${hObj.temp != null ? Math.round(hObj.temp) + "°" : "--"}</div>` +
+        `<div class="text-[10px] text-[var(--muted-foreground)] leading-tight">${feelsTxt}</div>` +
+        `<div class="text-[10px] text-[var(--muted-foreground)] leading-tight mt-0.5">${windTxt}</div>` +
+        `<div class="text-[10px] text-[var(--muted-foreground)] leading-tight">${skyTxt}</div>`;
+      btn.addEventListener("click", () => {
+        stopPlay();
+        state.minutes = hr * 60;
+        document.getElementById("timeSlider").value = state.minutes;
+        drawMap();
+      });
+      strip.appendChild(btn);
+    }
+    lastWxCardKey = cardKey;
+  }
+
+  // Update active hour readout + header pill + tile highlight
+  const hObj = entry.hourly[hourIdx] || entry.hourly[12];
+  if (hObj) {
+    const wmo = decodeWMO(hObj.code, hObj.cloud);
+    const sky = skyClarityInfo(hObj.cloud, entry.source === "forecast" ? hObj.precipProb : null);
+    const hrPrefix = entry.source === "typical" ? `${entry.refYear || "Prior yr"} avg at ` : "At ";
+    document.getElementById("wxHourTitle").textContent = `${hrPrefix}${fmtTime(hourIdx * 60)}`;
+    const skyPill = document.getElementById("wxSkyPill");
+    skyPill.textContent = sky.label;
+    skyPill.className = `px-1.5 py-0.5 rounded text-[11px] font-medium ${sky.cls}`;
+
+    const detParts = [`${Math.round(hObj.cloud)}% clouds`];
+    if (hObj.precipProb != null && entry.source === "forecast") detParts.push(`${Math.round(hObj.precipProb)}% rain`);
+    document.getElementById("wxHourDetails").textContent = detParts.join(" · ");
+
+    const wDir = hObj.windDir != null ? ` ${compassDir(hObj.windDir)}` : "";
+    const wGust = (hObj.gust != null && hObj.wind != null && hObj.gust >= hObj.wind + 5) ? ` (g${Math.round(hObj.gust)})` : "";
+    document.getElementById("wxHourTemp").textContent = hObj.temp != null ? `${Math.round(hObj.temp)}°F` : "--°F";
+    document.getElementById("wxHourFeels").textContent = hObj.feels != null ? `${Math.round(hObj.feels)}°F` : "--°F";
+    document.getElementById("wxHourWind").textContent = hObj.wind != null ? `${Math.round(hObj.wind)} mph${wDir}${wGust}` : "-- mph";
+
+    // Top canvas telemetry pill
+    const pillTemp = hObj.temp != null ? `${Math.round(hObj.temp)}°F` : "--";
+    const pillFeels = hObj.feels != null ? ` · Feels ${Math.round(hObj.feels)}°` : "";
+    const pillWind = hObj.wind != null ? ` · 💨 ${Math.round(hObj.wind)} mph${wDir}` : "";
+    const pillRef = entry.source === "typical" ? ` (${entry.refYear || "prior yr"} avg)` : "";
+    hdrPill.textContent = `${wmo.icon} ${pillTemp}${pillFeels}${pillWind}${pillRef}`;
+    hdrPill.title = entry.source === "typical"
+      ? `No live forecast yet — based on prior year's weather (${entry.refYear || "prev yr"}) · ${Math.round(hObj.cloud)}% avg clouds (Open-Meteo)`
+      : `${wmo.label} · ${Math.round(hObj.cloud)}% clouds (Open-Meteo)`;
+    hdrPill.classList.remove("hidden");
+  }
+
+  // Highlight active hour tile
+  document.querySelectorAll(".wx-hr-btn").forEach(btn => {
+    const isAct = parseInt(btn.dataset.wxHour, 10) === hourIdx;
+    btn.classList.toggle("border-[var(--primary)]", isAct);
+    btn.classList.toggle("bg-amber-500/10", isAct);
+    btn.classList.toggle("border-[var(--border)]", !isAct);
+    btn.classList.toggle("bg-[var(--background)]", !isAct);
+  });
+
+  lastWxHourKey = hourKey;
+}
+
+function renderQAWeather() {
+  const box = document.getElementById("qaWeatherStrip");
+  if (!state.qaContext || !state.qaContext.date || !state.qaContext.best) {
+    box.classList.add("hidden");
+    return;
+  }
+  const { y, m, d } = state.qaContext.date;
+  const qaDateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const entry = weatherCache.get(qaDateStr);
+  if (!entry) {
+    fetchWeatherForDate(qaDateStr);
+    box.classList.add("hidden");
+    return;
+  }
+  if (entry.status !== "ready" || !entry.hourly.length) {
+    box.classList.add("hidden");
+    return;
+  }
+
+  const h0 = Math.max(0, Math.min(23, Math.floor(state.qaContext.best.startMin / 60)));
+  const h1 = Math.max(h0, Math.min(23, Math.ceil(state.qaContext.best.endMin / 60)));
+  const slice = entry.hourly.slice(h0, h1 + 1);
+  if (!slice.length) { box.classList.add("hidden"); return; }
+
+  const temps = slice.map(x => x.temp).filter(v => v != null);
+  const feels = slice.map(x => x.feels).filter(v => v != null);
+  const winds = slice.map(x => x.wind).filter(v => v != null);
+  const clouds = slice.map(x => x.cloud).filter(v => v != null);
+  const rains = slice.map(x => x.precipProb).filter(v => v != null);
+  const minT = temps.length ? Math.round(Math.min(...temps)) : null;
+  const maxT = temps.length ? Math.round(Math.max(...temps)) : null;
+  const minF = feels.length ? Math.round(Math.min(...feels)) : null;
+  const maxF = feels.length ? Math.round(Math.max(...feels)) : null;
+  const avgW = winds.length ? Math.round(winds.reduce((a, b) => a + b, 0) / winds.length) : null;
+  const avgC = clouds.length ? Math.round(clouds.reduce((a, b) => a + b, 0) / clouds.length) : 0;
+  const maxR = rains.length ? Math.round(Math.max(...rains)) : null;
+  const midObj = slice[Math.floor(slice.length / 2)];
+  const wmo = decodeWMO(midObj.code, avgC);
+  const sky = skyClarityInfo(avgC, entry.source === "forecast" ? maxR : null);
+
+  const tStr = minT != null ? (minT === maxT ? `${minT}°F` : `${minT}–${maxT}°F`) : "";
+  const fStr = minF != null ? ` (feels ${minF === maxF ? `${minF}°` : `${minF}–${maxF}°`})` : "";
+  const wStr = avgW != null ? ` · ${avgW} mph wind` : "";
+  const prefix = entry.source === "forecast"
+    ? "Forecast for window"
+    : (entry.source === "observed"
+      ? "Observed weather"
+      : `Based on ${entry.refYear || "prior year's"} weather (no forecast yet)`);
+  const rainPart = (entry.source === "forecast" && maxR != null) ? `, ${maxR}% rain` : "";
+  document.getElementById("qaWxIcon").textContent = wmo.icon;
+  document.getElementById("qaWxText").innerHTML =
+    `<strong>${prefix}:</strong> ${tStr ? tStr + fStr : ""}${wStr} · ${sky.label} (${avgC}% clouds${rainPart})`;
+  box.classList.remove("hidden");
+}
+
+document.getElementById("btnWxRetry").addEventListener("click", () => {
+  weatherCache.delete(state.dateStr);
+  forecastWindowPromise = null;
+  fetchWeatherForDate(state.dateStr, true);
+});
+
+// ============================================================================
+// 9. INTERACTIONS & CONTROLS WIRING
 // ============================================================================
 function setViewPreset(preset) {
   state.viewPreset = preset;
