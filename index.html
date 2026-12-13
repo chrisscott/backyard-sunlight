@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Backyard Sunlight Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc; --card: #ffffff; --card-glass: rgba(255, 255, 255, 0.90); --sidebar: #f1f5f9;
+      --border: #e2e8f0; --foreground: #0f172a; --muted-foreground: #64748b;
+      --primary: #d97706; --primary-foreground: #ffffff;
+      --secondary: #f1f5f9; --secondary-foreground: #1e293b; --link: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        --background: #0b1116; --card: #131c24; --card-glass: rgba(19, 28, 36, 0.90); --sidebar: #0f171e;
+        --border: #243240; --foreground: #f1f5f9; --muted-foreground: #94a3b8;
+        --primary: #f59e0b; --primary-foreground: #0f172a;
+        --secondary: #1e293b; --secondary-foreground: #e2e8f0; --link: #60a5fa;
+      }
+    }
+    :root.dark {
+      --background: #0b1116; --card: #131c24; --card-glass: rgba(19, 28, 36, 0.90); --sidebar: #0f171e;
+      --border: #243240; --foreground: #f1f5f9; --muted-foreground: #94a3b8;
+      --primary: #f59e0b; --primary-foreground: #0f172a;
+      --secondary: #1e293b; --secondary-foreground: #e2e8f0; --link: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    input[type="range"] { accent-color: var(--primary); }
+    .canvas-wrap { touch-action: none; }
+    .chip-btn {
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .tab-scroll::-webkit-scrollbar { height: 4px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-4 py-3 space-y-3 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)] truncate">
+            Backyard Sunlight Simulator
+          </h1>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+            GIS Property Model
+          </span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          1.91 ac Lot · 2-Story Colonial · Eastern Time (ET)
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="btnViewYard" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">
+          Yard View
+        </button>
+        <button id="btnViewLot" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+          Full 1.91-ac Parcel
+        </button>
+        <button id="btnOverlayMode" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+          Mode: Live Shadows
+        </button>
+        <button id="btnTheme" title="Toggle light/dark theme" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+          Theme
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 min-w-0">
+
+      <!-- Left Column: Canvas + Timeline Controls -->
+      <div class="xl:col-span-8 space-y-3 min-w-0">
+
+        <!-- Canvas Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <!-- Top telemetry strip -->
+          <div class="px-3.5 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">
+              <span id="hdrDateTime" class="font-semibold text-[var(--foreground)]">--</span>
+              <span id="hdrSunPos" class="text-[var(--muted-foreground)]">Elev --° · Az --°</span>
+              <span id="hdrDaylight" class="text-[var(--muted-foreground)] hidden sm:inline">Rise -- · Noon -- · Set --</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="hdrFoliageBadge" class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs">
+                Leaf-off (Spring)
+              </span>
+            </div>
+          </div>
+
+          <!-- Interactive Map Canvas -->
+          <div id="canvasContainer" class="canvas-wrap relative w-full h-[360px] sm:h-[460px] lg:h-[510px] select-none overflow-hidden">
+            <canvas id="mapCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+            <!-- Floating Zone Legend / Sunlit Badges -->
+            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1 pointer-events-none">
+              <div id="zoneHud" class="bg-[var(--card-glass)] backdrop-blur-sm border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs space-y-1 shadow-sm">
+                <div class="font-medium text-[var(--muted-foreground)]">Live Direct Sun</div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono tabular-nums">
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Backyard</span>
+                  <span id="hudBackyard" class="text-right font-semibold">--%</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Deck</span>
+                  <span id="hudDeck" class="text-right font-semibold">--%</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Front Yard</span>
+                  <span id="hudFront" class="text-right font-semibold">--%</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-500"></span>West Side</span>
+                  <span id="hudWest" class="text-right font-semibold">--%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Heatmap Color Legend (visible in heatmap mode) -->
+            <div id="heatmapLegend" class="hidden absolute bottom-2.5 left-2.5 bg-[var(--card-glass)] backdrop-blur-sm border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs shadow-sm pointer-events-none">
+              <div class="font-medium text-[var(--foreground)] mb-1">Daily Direct Sun Hours</div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[var(--muted-foreground)]">0h</span>
+                <div class="w-28 h-2.5 rounded-sm" style="background: linear-gradient(90deg, #1e293b 0%, #3b82f6 22%, #22c55e 48%, #facc15 74%, #f97316 100%);"></div>
+                <span id="heatmapMaxLbl" class="font-mono text-[var(--muted-foreground)]">12h</span>
+              </div>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="absolute bottom-2.5 right-2.5 flex flex-col gap-1">
+              <button id="btnZoomIn" title="Zoom in" class="w-8 h-8 rounded-lg bg-[var(--card-glass)] border border-[var(--border)] text-[var(--foreground)] font-semibold text-sm hover:opacity-90">+</button>
+              <button id="btnZoomOut" title="Zoom out" class="w-8 h-8 rounded-lg bg-[var(--card-glass)] border border-[var(--border)] text-[var(--foreground)] font-semibold text-sm hover:opacity-90">−</button>
+            </div>
+          </div>
+
+          <!-- Spot Probe Inspector Strip -->
+          <div id="probeBar" class="px-3.5 py-2 border-t border-[var(--border)] bg-[var(--sidebar)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+              <span id="probeText" class="text-[var(--muted-foreground)] truncate">
+                Click any spot in the yard to inspect its exact sunny hours &amp; shadow source (drag to pan, scroll to zoom).
+              </span>
+            </div>
+            <button id="btnClearProbe" class="hidden text-xs text-[var(--link)] hover:underline shrink-0">Clear pin</button>
+          </div>
+        </section>
+
+        <!-- Date & Time Scrubber Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
+                Date
+                <input id="dateInput" type="date" value="2026-03-17"
+                  class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-mono" />
+              </label>
+              <div class="flex flex-wrap items-center gap-1 text-xs">
+                <button data-preset="2026-03-17" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Mar 17</button>
+                <button data-preset="2026-03-20" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Spring Eq</button>
+                <button data-preset="2026-06-21" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Summer Sol</button>
+                <button data-preset="2026-09-22" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Fall Eq</button>
+                <button data-preset="2026-12-21" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Winter Sol</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnPlay" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">
+                ▶ Play Day
+              </button>
+              <button id="btnNoon" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-90">
+                Solar Noon
+              </button>
+            </div>
+          </div>
+
+          <!-- Slider with optional recommended window highlight bar -->
+          <div class="space-y-1">
+            <div class="relative pt-1">
+              <div id="timelineTrackBg" class="h-2 rounded-full bg-[var(--secondary)] relative overflow-hidden mb-1">
+                <div id="daylightBar" class="absolute top-0 bottom-0 bg-amber-400/35"></div>
+                <div id="bestWindowBar" class="hidden absolute top-0 bottom-0 bg-amber-500"></div>
+              </div>
+              <input id="timeSlider" type="range" min="300" max="1260" step="5" value="780" class="w-full cursor-pointer" />
+            </div>
+            <div class="flex justify-between text-xs font-mono tabular-nums text-[var(--muted-foreground)]">
+              <span>5:00 AM</span>
+              <span>9:00 AM</span>
+              <span>1:00 PM</span>
+              <span>5:00 PM</span>
+              <span>9:00 PM</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Sunlight Q&A Planner + Site Controls -->
+      <div class="xl:col-span-4 space-y-3 min-w-0">
+
+        <!-- Q&A Planner Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Ask Sunlight Planner</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Local physics Q&amp;A</span>
+          </div>
+
+          <form id="qaForm" class="flex gap-1.5">
+            <input id="qaInput" type="text"
+              value="If I have a party on March 17, what is the best timeframe to maximize the sunlight in the back yard?"
+              placeholder="Ask about any date, yard zone, or event..."
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium shrink-0 hover:opacity-90">
+              Ask
+            </button>
+          </form>
+
+          <!-- Quick example chips -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="qa-chip chip-btn text-left px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-90"
+              data-q="If I have a party on March 17, what is the best timeframe to maximize the sunlight in the back yard?">
+              Mar 17 backyard party
+            </button>
+            <button type="button" class="qa-chip chip-btn text-left px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-90"
+              data-q="When is the rear deck shadiest on July 18 for a 3 hour cookout?">
+              Jul 18 shady deck
+            </button>
+            <button type="button" class="qa-chip chip-btn text-left px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-90"
+              data-q="Will the backyard have sun at 5 PM on June 21?">
+              Jun 21 at 5 PM?
+            </button>
+            <button type="button" class="qa-chip chip-btn text-left px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-90"
+              data-q="Best 2 hour window for morning brunch on the deck on May 15?">
+              May 15 deck brunch
+            </button>
+            <button type="button" class="qa-chip chip-btn text-left px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-90"
+              data-q="Compare backyard sunlight on March 17 vs June 21 vs October 15">
+              Compare seasons
+            </button>
+          </div>
+
+          <!-- Duration Override Pills -->
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)] text-xs">
+            <span class="text-[var(--muted-foreground)]">Event duration</span>
+            <div class="flex items-center gap-1">
+              <button data-dur="120" class="dur-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">2h</button>
+              <button data-dur="180" class="dur-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">3h</button>
+              <button data-dur="240" class="dur-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">4h</button>
+              <button data-dur="300" class="dur-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">5h</button>
+            </div>
+          </div>
+
+          <!-- Q&A Result Card -->
+          <div id="qaResult" class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2.5 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div id="qaHeadlineLabel" class="text-[var(--muted-foreground)] font-medium">Recommended Timeframe</div>
+                <div id="qaHeadline" class="text-base font-semibold text-[var(--foreground)] font-mono tabular-nums mt-0.5">--</div>
+              </div>
+              <span id="qaBadge" class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold font-mono tabular-nums shrink-0">--% sun</span>
+            </div>
+
+            <p id="qaSummary" class="text-[var(--foreground)] leading-relaxed"></p>
+
+            <!-- Metrics row -->
+            <div id="qaMetrics" class="grid grid-cols-3 gap-1.5 pt-1">
+              <div class="rounded-md bg-[var(--card)] border border-[var(--border)] p-1.5 text-center">
+                <div class="text-[var(--muted-foreground)]">Avg Sun</div>
+                <div id="qaStatAvg" class="font-mono font-semibold text-[var(--foreground)]">--</div>
+              </div>
+              <div class="rounded-md bg-[var(--card)] border border-[var(--border)] p-1.5 text-center">
+                <div class="text-[var(--muted-foreground)]">Peak Sun</div>
+                <div id="qaStatPeak" class="font-mono font-semibold text-[var(--foreground)]">--</div>
+              </div>
+              <div class="rounded-md bg-[var(--card)] border border-[var(--border)] p-1.5 text-center">
+                <div class="text-[var(--muted-foreground)]">Sun Elev</div>
+                <div id="qaStatElev" class="font-mono font-semibold text-[var(--foreground)]">--</div>
+              </div>
+            </div>
+
+            <!-- Interactive Daily Curve Chart -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[var(--muted-foreground)]">
+                <span id="chartTitle">Backyard Sunlit % Across Day</span>
+                <span>Click chart to scrub</span>
+              </div>
+              <div class="w-full h-[126px] rounded-md border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+                <canvas id="curveCanvas" class="block w-full h-full cursor-pointer"></canvas>
+              </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              <button id="btnPreviewWindow" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">
+                ▶ Preview Window on Map
+              </button>
+              <button id="btnShowHeatmap" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+                Day Heatmap
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Site Parameters & Layers Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Site Model &amp; Layers</h2>
+            <button id="btnToggleSettings" class="sm:hidden text-[var(--link)]">Toggle</button>
+          </div>
+
+          <div id="settingsBody" class="space-y-3">
+            <!-- Layer checkboxes -->
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkZones" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Yard Zones</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkParcel" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Parcel Boundary</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkSunArc" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Sun Path Arc</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkFence" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>6 ft Fence Shadow</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkNeighbors" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Neighbor Houses</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="chkTrees" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>NW Forest Edge</span>
+              </label>
+            </div>
+
+            <!-- Sliders -->
+            <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">NW Tree Line Height</span>
+                  <span id="lblTreeH" class="font-mono tabular-nums font-medium">60 ft</span>
+                </div>
+                <input id="sldTreeH" type="range" min="0" max="85" step="5" value="60" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">House Ridge Height (2-Story)</span>
+                  <span id="lblHouseH" class="font-mono tabular-nums font-medium">30 ft</span>
+                </div>
+                <input id="sldHouseH" type="range" min="22" max="36" step="1" value="30" class="w-full" />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="text-[var(--muted-foreground)]">Deciduous Foliage</span>
+                <select id="selFoliage" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+                  <option value="auto" selected>Auto (Leaf-off Nov–Apr)</option>
+                  <option value="on">Full Canopy (Summer)</option>
+                  <option value="off">Leaf-off (Bare Branches)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-relaxed">
+              <strong class="text-[var(--foreground)]">Site Model:</strong> Property parcel, building roofprints, yard zones, and treeline modeled from public GIS footprints and aerial imagery.
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================================
+// 1. ANONYMIZED GIS PROPERTY MODEL (Regional Southern New England solar ref)
+//    All coordinates in local meters (East = +x, North = +y) relative to house
+// ============================================================================
+const GIS = {"meta":{"lat":42.0,"lon":-71.3,"timezone":"America/New_York"},"parcel":{"lot_acres":1.91,"style":"Colonial","stories":"2","poly":[[22.62,-6.01],[21.26,-8.79],[20.01,-11.62],[18.88,-14.5],[17.86,-17.42],[16.76,-21.13],[15.85,-24.89],[15.25,-27.92],[14.89,-30.22],[14.59,-32.52],[14.47,-33.03],[14.12,-34.01],[13.79,-34.72],[13.25,-35.62],[12.78,-36.25],[12.25,-36.83],[11.68,-37.36],[11.06,-37.84],[10.4,-38.26],[9.71,-38.63],[8.99,-38.93],[8.24,-39.16],[7.48,-39.33],[6.7,-39.43],[5.92,-39.46],[-4.99,-39.23],[-4.84,-29.71],[-69.55,168.04],[-26.71,172.42],[22.62,-6.01]]},"neighborParcels":[{"poly":[[-4.99,-39.23],[-31.45,-38.52],[-34.97,-38.68],[-39.36,-39.06],[-89.38,167.68],[-69.55,168.04],[-4.84,-29.71],[-4.99,-39.23]]},{"poly":[[74.81,98.05],[81.59,34.78],[79.3,34.49],[77.03,34.12],[74.77,33.69],[72.52,33.18],[70.28,32.61],[68.07,31.97],[65.88,31.27],[63.71,30.5],[61.56,29.66],[59.44,28.75],[57.34,27.79],[55.28,26.76],[53.25,25.67],[51.25,24.51],[49.29,23.3],[47.37,22.03],[19.13,177.11],[49.87,180.26],[54.28,180.71],[53.43,151.98],[63.23,110.51],[65.56,100.61],[74.81,98.05]]},{"poly":[[83.96,-28.52],[65.03,-28.09],[30.1,-25.09],[30.66,-23.06],[31.29,-21.06],[31.99,-19.08],[33.02,-16.47],[34.16,-13.92],[35.1,-12.04],[36.44,-9.59],[37.52,-7.78],[38.66,-6.02],[40.27,-3.73],[41.98,-1.52],[43.33,0.09],[44.73,1.65],[46.68,3.65],[48.2,5.1],[50.3,6.94],[52.48,8.69],[54.17,9.94],[55.89,11.12],[58.26,12.61],[60.69,14.0],[62.55,14.96],[64.44,15.86],[67.0,16.96],[68.96,17.71],[70.94,18.39],[73.61,19.19],[75.64,19.72],[78.37,20.3],[80.43,20.66],[82.51,20.96],[85.28,21.23],[83.96,-28.52]]},{"poly":[[-39.36,-39.06],[-43.69,-39.62],[-47.99,-40.37],[-71.09,-46.97],[-72.04,-47.13],[-72.76,-47.17],[-73.68,-47.12],[-74.59,-46.95],[-126.11,167.01],[-89.38,167.68],[-39.36,-39.06]]},{"poly":[[65.03,-28.09],[64.25,-79.63],[36.38,-78.96],[35.31,-78.86],[34.52,-78.7],[33.5,-78.39],[32.52,-77.96],[31.59,-77.41],[30.73,-76.77],[30.14,-76.22],[29.43,-75.42],[28.82,-74.53],[28.31,-73.59],[27.84,-72.33],[27.59,-71.28],[27.45,-69.95],[28.12,-39.22],[28.3,-35.82],[28.66,-32.43],[28.96,-30.41],[29.34,-28.4],[30.1,-25.09],[65.03,-28.09]]},{"poly":[[47.37,22.03],[45.41,20.64],[43.56,19.24],[41.75,17.79],[39.98,16.28],[38.26,14.71],[36.59,13.09],[34.96,11.43],[33.39,9.71],[31.88,7.95],[30.41,6.14],[29.0,4.29],[27.65,2.39],[26.4,0.51],[24.81,-2.05],[23.68,-4.02],[22.62,-6.01],[-26.71,172.42],[19.13,177.11],[47.37,22.03]]},{"poly":[[13.46,-86.46],[-42.64,-85.22],[-46.73,-54.33],[-43.12,-53.52],[-41.05,-53.15],[-38.97,-52.85],[-36.88,-52.62],[-34.78,-52.45],[-32.68,-52.36],[-30.58,-52.33],[5.54,-53.2],[6.34,-53.32],[7.14,-53.5],[7.91,-53.76],[8.9,-54.2],[9.84,-54.76],[10.7,-55.42],[11.49,-56.17],[12.18,-57.01],[12.77,-57.93],[13.25,-58.91],[13.69,-60.2],[13.9,-61.26],[14.0,-62.62],[13.46,-86.46]]}],"buildings":[{"id":"bldg_1","isMain":false,"address":"Neighbor SE","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[41.32,-48.61],[60.74,-48.94],[60.58,-58.56],[49.36,-58.37],[49.39,-56.74],[41.19,-56.6]]},{"id":"bldg_8","isMain":false,"address":"Neighbor NE","stories":1,"style":"Ranch","eaveH":3.4,"ridgeH":5.6,"poly":[[55.83,57.44],[51.22,72.36],[56.18,73.9],[57.53,69.56],[62.28,71.04],[61.36,74.02],[64.18,74.89],[64.56,73.66],[68.27,74.82],[73.31,58.5],[65.84,56.17],[64.84,59.41]]},{"id":"bldg_11","isMain":false,"address":"Neighbor S","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-26.97,-72.08],[-22.2,-63.39],[-6.39,-72.14],[-11.16,-80.82]]},{"id":"bldg_12","isMain":false,"address":"Neighbor W","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-43.26,-6.61],[-23.11,-2.59],[-21.39,-11.28],[-41.54,-15.29]]},{"id":"bldg_16","isMain":false,"address":"Neighbor W2","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-71.42,-10.98],[-52.59,-6.94],[-50.93,-14.72],[-69.77,-18.76]]},{"id":"bldg_19","isMain":false,"address":"Neighbor NNE","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[16.56,34.66],[12.17,48.9],[19.0,51.02],[19.99,47.8],[24.33,49.15],[25.43,45.6],[32.11,47.68],[34.27,40.67]]},{"id":"bldg_22","isMain":true,"address":"Main House","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.14,"poly":[[-7.58,2.35],[3.91,6.93],[7.58,-2.35],[-3.91,-6.93]]},{"id":"bldg_25","isMain":false,"address":"Neighbor E","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[46.09,-17.68],[56.99,-2.37],[65.14,-8.21],[61.92,-12.74],[63.81,-14.1],[60.53,-18.71],[57.4,-16.46],[53.08,-22.52]]}],"garage":{"poly":[[3.98,6.74],[7.55,7.52],[9.77,1.95],[6.21,1.17]],"eaveH":3.2,"ridgeH":4.8},"shed":{"poly":[[-1.71,33.94],[1.63,35.28],[0.07,39.18],[-3.27,37.84]],"eaveH":2.4,"ridgeH":3.3},"deck":{"poly":[[-6.28,2.87],[-0.71,5.09],[-2.11,8.62],[-7.69,6.4]]},"driveway":[[21.2,-15.19],[22.94,-10.98],[15.64,3.52],[12.39,12.09],[5.21,7.41],[7.76,-0.07],[13.9,-3.19]],"fence":[[-7.58,2.35],[-10.09,0.24],[-18.32,19.41],[-9.28,32.66],[-0.24,46.06],[11.93,12.4],[7.55,7.52]],"zones":{"backyard":{"name":"Backyard (Fenced Lawn)","short":"Backyard","aliases":["backyard","back yard","rear yard","lawn","yard","fenced yard","back"],"poly":[[-7.58,2.35],[-10.09,0.24],[-18.32,19.41],[-9.28,32.66],[-0.24,46.06],[11.93,12.4],[7.55,7.52],[3.91,6.93]],"color":"#22c55e"},"deck":{"name":"Rear Deck / Patio","short":"Rear Deck","aliases":["deck","patio","porch","back deck","back patio","terrace"],"poly":[[-6.28,2.87],[-0.71,5.09],[-2.11,8.62],[-7.69,6.4]],"color":"#f59e0b"},"frontyard":{"name":"Front Yard","short":"Front Yard","aliases":["front yard","frontyard","front lawn","front"],"poly":[[-3.91,-6.93],[7.58,-2.35],[9.77,1.95],[17.38,-12.07],[13.9,-27.65],[8.11,-38.56],[-5.8,-39.03],[-11.02,-11.29]],"color":"#38bdf8"},"westyard":{"name":"West Side Yard","short":"West Side","aliases":["side yard","west yard","west side","left yard"],"poly":[[-10.09,0.24],[-18.32,19.41],[-23.53,12.09],[-14.49,-12.85],[-11.02,-11.29]],"color":"#a78bfa"}},"forest":{"poly":[[-79.4,13.65],[-58.53,16.76],[-37.67,8.19],[-26.08,9.75],[-18.55,20.19],[-9.28,33.59],[-0.01,47.15],[9.26,61.18],[19.7,78.32],[29.55,92.35],[42.3,107.15],[-79.4,118.06]],"defaultHeightM":18.29},"edgeTrees":[{"x":-38.25,"y":12.87,"r":4.2,"h":19.0,"type":"evergreen"},{"x":-24.35,"y":31.57,"r":4.5,"h":20.0,"type":"evergreen"},{"x":-11.02,"y":54.95,"r":5.2,"h":21.0,"type":"evergreen"},{"x":-6.96,"y":48.71,"r":4.8,"h":19.5,"type":"evergreen"},{"x":4.63,"y":68.19,"r":4.5,"h":18.5,"type":"evergreen"},{"x":22.59,"y":83.0,"r":4.6,"h":18.5,"type":"evergreen"},{"x":-29.56,"y":16.76,"r":5.5,"h":18.0,"type":"deciduous"},{"x":-19.71,"y":26.11,"r":5.5,"h":18.5,"type":"deciduous"},{"x":-15.07,"y":35.46,"r":5.8,"h":19.0,"type":"deciduous"},{"x":-2.9,"y":52.61,"r":5.2,"h":18.0,"type":"deciduous"},{"x":8.11,"y":72.09,"r":5.5,"h":18.5,"type":"deciduous"}],"streets":[{"line":[[19.01,-205.36],[20.01,-87.37]]},{"line":[[220.15,-90.57],[20.01,-87.37]]},{"line":[[20.01,-87.37],[20.36,-46.64]]},{"line":[[20.36,-46.64],[-31.01,-46.12],[-47.4,-48.31],[-88.38,-59.4]]},{"line":[[20.36,-46.64],[24.33,-19.25],[35.77,3.39],[52.94,18.28],[73.06,26.45],[87.22,28.27],[99.13,27.12],[167.58,11.97]]}]};
+
+// Main house ridge segment (runs along WSW-ENE centerline of Struct 22)
+const MAIN_BLDG = GIS.buildings.find(b => b.isMain);
+const MAIN_RIDGE = [
+  [(MAIN_BLDG.poly[0][0] + MAIN_BLDG.poly[3][0]) / 2, (MAIN_BLDG.poly[0][1] + MAIN_BLDG.poly[3][1]) / 2],
+  [(MAIN_BLDG.poly[1][0] + MAIN_BLDG.poly[2][0]) / 2, (MAIN_BLDG.poly[1][1] + MAIN_BLDG.poly[2][1]) / 2]
+];
+
+// ============================================================================
+// 2. ACCURATE NOAA / JEAN MEEUS SOLAR POSITION ENGINE (with US Eastern DST)
+// ============================================================================
+const DEG = Math.PI / 180;
+const RAD = 180 / Math.PI;
+
+function isUS_EDT(year, month, day) {
+  // US DST: 2nd Sunday of March (2 AM) to 1st Sunday of November (2 AM)
+  if (month < 3 || month > 11) return false;
+  if (month > 3 && month < 11) return true;
+  if (month === 3) {
+    const firstDow = new Date(Date.UTC(year, 2, 1)).getUTCDay();
+    const secondSun = 1 + ((7 - firstDow) % 7) + 7;
+    return day >= secondSun;
+  }
+  const firstDow = new Date(Date.UTC(year, 10, 1)).getUTCDay();
+  const firstSun = 1 + ((7 - firstDow) % 7);
+  return day < firstSun;
+}
+
+function getTzOffsetHours(year, month, day) {
+  return isUS_EDT(year, month, day) ? -4 : -5;
+}
+
+function getTzLabel(year, month, day) {
+  return isUS_EDT(year, month, day) ? "EDT" : "EST";
+}
+
+function julianDayUTC(year, month, day, utcHours) {
+  let y = year, m = month;
+  if (m <= 2) { y -= 1; m += 12; }
+  const A = Math.floor(y / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + utcHours / 24 + B - 1524.5;
+}
+
+function solarPosition(year, month, day, localMinutes) {
+  const lat = GIS.meta.lat;
+  const lon = GIS.meta.lon;
+  const tz = getTzOffsetHours(year, month, day); // -4 or -5
+  const utcHours = localMinutes / 60 - tz;
+  const jd = julianDayUTC(year, month, day, utcHours);
+  const jc = (jd - 2451545.0) / 36525.0;
+
+  const geomMeanLongSun = (280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360;
+  const geomMeanAnomSun = 357.52911 + jc * (35999.05029 - 0.0001537 * jc);
+  const eccentEarthOrbit = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc);
+
+  const sunEqOfCtr =
+    Math.sin(geomMeanAnomSun * DEG) * (1.914602 - jc * (0.004817 + 0.000014 * jc)) +
+    Math.sin(2 * geomMeanAnomSun * DEG) * (0.019993 - 0.000101 * jc) +
+    Math.sin(3 * geomMeanAnomSun * DEG) * 0.000289;
+
+  const sunTrueLong = geomMeanLongSun + sunEqOfCtr;
+  const sunAppLong = sunTrueLong - 0.00569 - 0.00478 * Math.sin((125.04 - 1934.136 * jc) * DEG);
+  const meanObliqEcliptic = 23 + (26 + ((21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60)) / 60;
+  const obliqCorr = meanObliqEcliptic + 0.00256 * Math.cos((125.04 - 1934.136 * jc) * DEG);
+
+  const decl = Math.asin(Math.sin(obliqCorr * DEG) * Math.sin(sunAppLong * DEG)) * RAD;
+  const varY = Math.pow(Math.tan((obliqCorr / 2) * DEG), 2);
+  const eqOfTime = 4 * RAD * (
+    varY * Math.sin(2 * geomMeanLongSun * DEG) -
+    2 * eccentEarthOrbit * Math.sin(geomMeanAnomSun * DEG) +
+    4 * eccentEarthOrbit * varY * Math.sin(geomMeanAnomSun * DEG) * Math.cos(2 * geomMeanLongSun * DEG) -
+    0.5 * varY * varY * Math.sin(4 * geomMeanLongSun * DEG) -
+    1.25 * eccentEarthOrbit * eccentEarthOrbit * Math.sin(2 * geomMeanAnomSun * DEG)
+  );
+
+  const trueSolarTime = ((localMinutes + eqOfTime + 4 * lon - 60 * tz) % 1440 + 1440) % 1440;
+  const hourAngle = trueSolarTime / 4 < 0 ? trueSolarTime / 4 + 180 : trueSolarTime / 4 - 180;
+
+  const cosZenith = Math.max(-1, Math.min(1,
+    Math.sin(lat * DEG) * Math.sin(decl * DEG) +
+    Math.cos(lat * DEG) * Math.cos(decl * DEG) * Math.cos(hourAngle * DEG)
+  ));
+  const zenith = Math.acos(cosZenith) * RAD;
+  const rawElev = 90 - zenith;
+
+  // Atmospheric refraction correction
+  let refr = 0;
+  if (rawElev > 85) refr = 0;
+  else if (rawElev > 5) {
+    const t = Math.tan(rawElev * DEG);
+    refr = (58.1 / t - 0.07 / (t * t * t) + 0.000086 / Math.pow(t, 5)) / 3600;
+  } else if (rawElev > -0.575) {
+    refr = (1735 + rawElev * (-518.2 + rawElev * (103.4 + rawElev * (-12.79 + rawElev * 0.711)))) / 3600;
+  } else {
+    refr = -20.772 / Math.tan(rawElev * DEG) / 3600;
+  }
+  const elevation = rawElev + refr;
+
+  let azimuth;
+  const denom = Math.cos(lat * DEG) * Math.sin(zenith * DEG);
+  if (Math.abs(denom) < 1e-6) {
+    azimuth = 180;
+  } else {
+    const cosAz = Math.max(-1, Math.min(1,
+      (Math.sin(lat * DEG) * cosZenith - Math.sin(decl * DEG)) / denom
+    ));
+    const acosAz = Math.acos(cosAz) * RAD;
+    azimuth = hourAngle > 0 ? (acosAz + 180) % 360 : (540 - acosAz) % 360;
+  }
+
+  return { elevation, azimuth, declination: decl, eqOfTime, tz, tzLabel: getTzLabel(year, month, day) };
+}
+
+function getSunTimes(year, month, day) {
+  // Find sunrise (elev crosses 0), solar noon (max elev), sunset (elev crosses 0)
+  let sunrise = null, sunset = null, noonMin = 720, maxEl = -90;
+  let prevEl = solarPosition(year, month, day, 240).elevation;
+  for (let m = 242; m <= 1320; m += 2) {
+    const el = solarPosition(year, month, day, m).elevation;
+    if (el > maxEl) { maxEl = el; noonMin = m; }
+    if (prevEl <= 0 && el > 0 && sunrise === null) {
+      sunrise = m - 2 + 2 * (-prevEl) / (el - prevEl);
+    }
+    if (prevEl > 0 && el <= 0 && sunset === null) {
+      sunset = m - 2 + 2 * (prevEl) / (prevEl - el);
+    }
+    prevEl = el;
+  }
+  return {
+    sunrise: sunrise || 360,
+    noon: noonMin,
+    sunset: sunset || 1140,
+    maxElevation: maxEl,
+    tzLabel: getTzLabel(year, month, day)
+  };
+}
+
+function fmtTime(mins, includeTz = "") {
+  const m = Math.round(((mins % 1440) + 1440) % 1440);
+  let h = Math.floor(m / 60);
+  const mm = m % 60;
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}:${mm < 10 ? "0" : ""}${mm} ${ap}${includeTz ? " " + includeTz : ""}`;
+}
+
+function compassDir(az) {
+  const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  return dirs[Math.round(((az % 360) + 360) % 360 / 22.5) % 16];
+}
+
+// ============================================================================
+// 3. 3D-TO-2D SHADOW & RAY-CAST GEOMETRY ENGINE
+// ============================================================================
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1];
+    const xj = poly[j][0], yj = poly[j][1];
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// Ray P + t*D (t >= 0) intersection with segment A->B; returns t or null
+function raySegIntersect(px, py, dx, dy, ax, ay, bx, by) {
+  const sx = bx - ax, sy = by - ay;
+  const denom = dx * sy - dy * sx;
+  if (Math.abs(denom) < 1e-9) return null;
+  const qpx = ax - px, qpy = ay - py;
+  const t = (qpx * sy - qpy * sx) / denom;
+  const u = (qpx * dy - qpy * dx) / denom;
+  if (t >= 0 && u >= 0 && u <= 1) return t;
+  return null;
+}
+
+// First positive ray hit distance to polygon edges
+function rayPolyMinT(px, py, dx, dy, poly) {
+  let minT = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const t = raySegIntersect(px, py, dx, dy, poly[j][0], poly[j][1], poly[i][0], poly[i][1]);
+    if (t !== null && t < minT) minT = t;
+  }
+  return minT;
+}
+
+// Ray intersection interval [tMin, tMax] with polygon (convex or simple)
+function rayPolyInterval(px, py, dx, dy, poly) {
+  let minT = Infinity, maxT = -Infinity, hits = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const t = raySegIntersect(px, py, dx, dy, poly[j][0], poly[j][1], poly[i][0], poly[i][1]);
+    if (t !== null) {
+      if (t < minT) minT = t;
+      if (t > maxT) maxT = t;
+      hits++;
+    }
+  }
+  if (hits === 0) return null;
+  if (pointInPoly(px, py, poly)) minT = 0;
+  return [minT, maxT];
+}
+
+// Distance from point (x,y) to line segment AB
+function distToSeg(x, y, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  if (l2 < 1e-9) return Math.hypot(x - ax, y - ay);
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+  return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+}
+
+// Gable roof height at point (x,y) inside main house rectangle
+function mainHouseRoofHeight(x, y, eaveH, ridgeH) {
+  const d = distToSeg(x, y, MAIN_RIDGE[0][0], MAIN_RIDGE[0][1], MAIN_RIDGE[1][0], MAIN_RIDGE[1][1]);
+  const halfSpan = 5.0; // half of 10.0m depth
+  const frac = Math.max(0, 1 - d / halfSpan);
+  return eaveH + (ridgeH - eaveH) * frac;
+}
+
+// 2D Convex Hull (Andrew's monotone chain) for exact projected shadow silhouettes
+function convexHull(pts) {
+  if (pts.length <= 3) return pts;
+  const p = pts.slice().sort((a, b) => a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const pt of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
+    lower.push(pt);
+  }
+  const upper = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const pt = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
+    upper.push(pt);
+  }
+  upper.pop(); lower.pop();
+  return lower.concat(upper);
+}
+
+// Determine seasonal deciduous leaf density (0 = bare winter, 1 = full summer)
+function getDeciduousLeafFactor(month, mode) {
+  if (mode === "on") return 1.0;
+  if (mode === "off") return 0.0;
+  // New England phenology: bare Nov-Apr, leaf-out early May, full Jun-Sep, partial Oct
+  if (month >= 6 && month <= 9) return 1.0;
+  if (month === 5 || month === 10) return 0.6;
+  return 0.0; // Nov-Apr (including March 17!)
+}
+
+// Evaluate sunlight transmittance [0..1] and shadow cause at ground point (px, py)
+function evalPointSun(px, py, sun, cfg) {
+  if (sun.elevation <= 0.5) return { sun: 0, cause: "Below horizon" };
+  const elRad = Math.max(sun.elevation, 1.5) * DEG;
+  const tanEl = Math.tan(elRad);
+  const azRad = sun.azimuth * DEG;
+  const sdx = Math.sin(azRad); // unit vector TOWARD sun (East)
+  const sdy = Math.cos(azRad); // unit vector TOWARD sun (North)
+
+  // 1. Main house — exact 3D gable roof ray check
+  const houseScale = cfg.houseRidgeM / 9.14;
+  const mainEave = MAIN_BLDG.eaveH * houseScale;
+  const mainRidge = cfg.houseRidgeM;
+  const ivMain = rayPolyInterval(px, py, sdx, sdy, MAIN_BLDG.poly);
+  if (ivMain) {
+    const [t0, t1] = ivMain;
+    // Check eave wall hit first
+    if (t0 * tanEl <= mainEave) return { sun: 0, cause: "Main House" };
+    // Sample roof slope across ray transit
+    for (let k = 0; k <= 5; k++) {
+      const t = t0 + (t1 - t0) * (k / 5);
+      const rx = px + t * sdx, ry = py + t * sdy;
+      if (t * tanEl <= mainHouseRoofHeight(rx, ry, mainEave, mainRidge)) {
+        return { sun: 0, cause: "Main House Roof" };
+      }
+    }
+  }
+
+  // 2. Attached 1-story garage wing
+  const ivGar = rayPolyInterval(px, py, sdx, sdy, GIS.garage.poly);
+  if (ivGar && ivGar[0] * tanEl <= GIS.garage.ridgeH * 0.85) {
+    return { sun: 0, cause: "Garage Wing" };
+  }
+
+  // 3. Backyard shed
+  const ivShed = rayPolyInterval(px, py, sdx, sdy, GIS.shed.poly);
+  if (ivShed && ivShed[0] * tanEl <= GIS.shed.ridgeH * 0.88) {
+    return { sun: 0, cause: "Backyard Shed" };
+  }
+
+  // 4. Privacy fence (6 ft = 1.83 m)
+  if (cfg.fenceOn) {
+    const fPts = GIS.fence;
+    for (let i = 0; i < fPts.length - 1; i++) {
+      const t = raySegIntersect(px, py, sdx, sdy, fPts[i][0], fPts[i][1], fPts[i+1][0], fPts[i+1][1]);
+      if (t !== null && t > 0.15 && t * tanEl <= 1.83) {
+        return { sun: 0, cause: "6 ft Fence" };
+      }
+    }
+  }
+
+  // 5. Neighboring houses
+  if (cfg.neighborsOn) {
+    for (const b of GIS.buildings) {
+      if (b.isMain) continue;
+      // Fast bounding distance check
+      const tHit = rayPolyMinT(px, py, sdx, sdy, b.poly);
+      if (tHit < Infinity && tHit * tanEl <= (b.eaveH + b.ridgeH) * 0.5) {
+        return { sun: 0, cause: b.address };
+      }
+    }
+  }
+
+  // 6. NW Forest Edge & Individual Edge Trees
+  if (cfg.treesOn && cfg.treeHeightM > 0.5) {
+    let trans = 1.0;
+    let treeCause = null;
+    const treeScale = cfg.treeHeightM / 18.29;
+    const leafF = getDeciduousLeafFactor(cfg.month, cfg.foliageMode);
+    // Deciduous blocks ~85% when leaf-on, ~32% bare branches in winter/early spring
+    const decidBlock = 0.32 + 0.53 * leafF;
+    const evergBlock = 0.88;
+
+    // Check individual prominent treeline crowns first
+    for (const tr of GIS.edgeTrees) {
+      const th = tr.h * treeScale;
+      const maxD = th / tanEl + tr.r;
+      const vx = tr.x - px, vy = tr.y - py;
+      const proj = vx * sdx + vy * sdy;
+      if (proj <= -tr.r || proj > maxD) continue;
+      const perp = Math.abs(vx * (-sdy) + vy * sdx);
+      if (perp <= tr.r) {
+        // Ray passes through tree cylinder; check crown height (top 70% of tree)
+        const hitDist = Math.max(0, proj);
+        const rayZ = hitDist * tanEl;
+        if (rayZ <= th && rayZ >= th * 0.15) {
+          const blk = tr.type === "evergreen" ? evergBlock : decidBlock;
+          trans = Math.min(trans, 1 - blk);
+          treeCause = tr.type === "evergreen" ? "Evergreen Pine" : (leafF < 0.3 ? "NW Woods (Leaf-off)" : "NW Woods Canopy");
+        }
+      }
+    }
+
+    // Continuous forest edge wall check
+    if (pointInPoly(px, py, GIS.forest.poly)) {
+      const blk = 0.40 + 0.48 * leafF;
+      trans = Math.min(trans, 1 - blk);
+      treeCause = "Wooded Lot";
+    } else {
+      const tForest = rayPolyMinT(px, py, sdx, sdy, GIS.forest.poly);
+      if (tForest < Infinity && tForest * tanEl <= cfg.treeHeightM) {
+        // Mixed New England oak/pine woods (~30% evergreen, ~70% deciduous)
+        const mixedBlock = 0.30 * evergBlock + 0.70 * decidBlock;
+        trans = Math.min(trans, 1 - mixedBlock);
+        if (!treeCause) treeCause = leafF < 0.3 ? "NW Tree Line (Leaf-off)" : "NW Tree Line";
+      }
+    }
+
+    if (trans < 0.99) return { sun: trans, cause: treeCause };
+  }
+
+  return { sun: 1.0, cause: "Direct Sun" };
+}
+
+// ============================================================================
+// 4. PRECOMPUTED ZONE SAMPLE GRIDS & FAST DAY CURVE ANALYZER
+// ============================================================================
+const ZONE_SAMPLES = {};
+function buildZoneSamples() {
+  for (const [key, z] of Object.entries(GIS.zones)) {
+    const xs = z.poly.map(p => p[0]), ys = z.poly.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const step = key === "deck" ? 0.85 : 1.5;
+    const pts = [];
+    for (let x = minX + step * 0.5; x < maxX; x += step) {
+      for (let y = minY + step * 0.5; y < maxY; y += step) {
+        if (!pointInPoly(x, y, z.poly)) continue;
+        // Exclude shed footprint from backyard lawn
+        if (key === "backyard" && pointInPoly(x, y, GIS.shed.poly)) continue;
+        pts.push([x, y]);
+      }
+    }
+    ZONE_SAMPLES[key] = pts;
+  }
+}
+buildZoneSamples();
+
+function computeZoneSunPct(zoneKey, sun, cfg) {
+  if (sun.elevation <= 0.5) return 0;
+  const pts = ZONE_SAMPLES[zoneKey];
+  if (!pts || !pts.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    sum += evalPointSun(pts[i][0], pts[i][1], sun, cfg).sun;
+  }
+  return (sum / pts.length) * 100;
+}
+
+function computeDayCurve(year, month, day, zoneKey, cfgBase, stepMin = 10) {
+  const cfg = { ...cfgBase, month };
+  const times = getSunTimes(year, month, day);
+  const startM = Math.max(300, Math.floor(times.sunrise / stepMin) * stepMin);
+  const endM = Math.min(1290, Math.ceil(times.sunset / stepMin) * stepMin);
+  const points = [];
+  for (let m = startM; m <= endM; m += stepMin) {
+    const sun = solarPosition(year, month, day, m);
+    const pct = computeZoneSunPct(zoneKey, sun, cfg);
+    // Solar intensity weight (higher sun = warmer/stronger sunlight)
+    const warmth = sun.elevation > 0 ? Math.sin(sun.elevation * DEG) : 0;
+    points.push({ min: m, pct, elev: sun.elevation, az: sun.azimuth, warmth });
+  }
+  return { points, times, stepMin, year, month, day, zoneKey };
+}
+
+function findBestWindow(curve, durationMin, objective = "sun", minStartMin = 0, maxEndMin = 1440) {
+  const { points, stepMin } = curve;
+  const steps = Math.max(1, Math.round(durationMin / stepMin));
+  let best = null;
+
+  for (let i = 0; i + steps < points.length; i++) {
+    const sMin = points[i].min;
+    const eMin = points[i + steps].min;
+    if (sMin < minStartMin || eMin > maxEndMin) continue;
+
+    let sumPct = 0, sumScore = 0, peakPct = -1, minPct = 101, sumElev = 0, minElev = 90, maxElev = -90;
+    const n = steps + 1;
+    for (let k = i; k <= i + steps; k++) {
+      const pt = points[k];
+      sumPct += pt.pct;
+      if (pt.pct > peakPct) peakPct = pt.pct;
+      if (pt.pct < minPct) minPct = pt.pct;
+      sumElev += Math.max(0, pt.elev);
+      if (pt.elev < minElev) minElev = pt.elev;
+      if (pt.elev > maxElev) maxElev = pt.elev;
+
+      if (objective === "shade") {
+        // Maximize shade while still daytime (elev > 12°)
+        const daylightOk = pt.elev > 10 ? 1 : 0.2;
+        sumScore += (100 - pt.pct) * daylightOk;
+      } else {
+        // Maximize sunlit area with a gentle elevation tie-breaker so crisp mid-day sun beats 5° grazing rays
+        const elevFactor = 0.85 + 0.15 * Math.min(1, Math.max(0, pt.elev) / 45);
+        sumScore += pt.pct * elevFactor;
+      }
+    }
+    const score = sumScore / n;
+    if (!best || score > best.score) {
+      best = {
+        startMin: sMin,
+        endMin: eMin,
+        avgPct: sumPct / n,
+        peakPct,
+        minPct,
+        avgElev: sumElev / n,
+        minElev,
+        maxElev,
+        score,
+        startIdx: i,
+        endIdx: i + steps
+      };
+    }
+  }
+  return best;
+}
+
+// ============================================================================
+// 5. NATURAL-LANGUAGE SUNLIGHT Q&A ENGINE
+// ============================================================================
+const MONTHS = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+  may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+};
+
+function parseDatesFromQuery(q) {
+  const lower = q.toLowerCase();
+  const found = [];
+  const defaultYear = 2026;
+
+  // Named astronomical / holiday dates
+  if (/summer\s+solstice/.test(lower)) found.push({ y: defaultYear, m: 6, d: 21, label: "June 21 (Summer Solstice)" });
+  if (/winter\s+solstice/.test(lower)) found.push({ y: defaultYear, m: 12, d: 21, label: "December 21 (Winter Solstice)" });
+  if (/(spring|vernal)\s+equinox/.test(lower)) found.push({ y: defaultYear, m: 3, d: 20, label: "March 20 (Spring Equinox)" });
+  if (/(fall|autumnal)\s+equinox/.test(lower)) found.push({ y: defaultYear, m: 9, d: 22, label: "September 22 (Fall Equinox)" });
+  if (/4th\s+of\s+july|july\s+4th|independence\s+day/.test(lower)) found.push({ y: defaultYear, m: 7, d: 4, label: "July 4" });
+  if (/memorial\s+day/.test(lower)) found.push({ y: defaultYear, m: 5, d: 25, label: "May 25 (Memorial Day)" });
+  if (/labor\s+day/.test(lower)) found.push({ y: defaultYear, m: 9, d: 7, label: "September 7 (Labor Day)" });
+  if (/halloween/.test(lower)) found.push({ y: defaultYear, m: 10, d: 31, label: "October 31" });
+  if (/st\.?\s*patrick/.test(lower)) found.push({ y: defaultYear, m: 3, d: 17, label: "March 17" });
+  if (/\btoday\b/.test(lower)) {
+    const now = new Date();
+    found.push({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate(), label: "Today" });
+  }
+
+  // Month + Day patterns ("march 17", "mar 17th", "june 21", "october 15")
+  const mdRe = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?\b/gi;
+  let match;
+  while ((match = mdRe.exec(q)) !== null) {
+    const m = MONTHS[match[1].toLowerCase()];
+    const d = Math.min(31, Math.max(1, parseInt(match[2], 10)));
+    const y = match[3] ? parseInt(match[3], 10) : defaultYear;
+    if (!found.some(x => x.m === m && x.d === d)) {
+      const mName = new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+      found.push({ y, m, d, label: mName });
+    }
+  }
+
+  // Numeric M/D patterns ("3/17", "07/04/2026")
+  const numRe = /\b(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\b/g;
+  while ((match = numRe.exec(q)) !== null) {
+    const m = parseInt(match[1], 10), d = parseInt(match[2], 10);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      const y = match[3] ? parseInt(match[3], 10) : defaultYear;
+      if (!found.some(x => x.m === m && x.d === d)) {
+        const mName = new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+        found.push({ y, m, d, label: mName });
+      }
+    }
+  }
+
+  // Standalone month name ("in May", "in August") -> 15th of month
+  if (found.length === 0) {
+    const mOnlyRe = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi;
+    while ((match = mOnlyRe.exec(q)) !== null) {
+      const m = MONTHS[match[1].toLowerCase()];
+      const mName = new Date(defaultYear, m - 1, 15).toLocaleDateString("en-US", { month: "long" });
+      found.push({ y: defaultYear, m, d: 15, label: `Mid-${mName} (${mName} 15)` });
+    }
+  }
+
+  // Fallback to currently selected date
+  if (found.length === 0) {
+    const [y, m, d] = state.dateStr.split("-").map(Number);
+    const mName = new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+    found.push({ y, m, d, label: mName });
+  }
+  return found;
+}
+
+function parseZoneFromQuery(q) {
+  const lower = q.toLowerCase();
+  for (const [k, z] of Object.entries(GIS.zones)) {
+    for (const a of z.aliases) {
+      if (lower.includes(a)) return k;
+    }
+  }
+  return "backyard";
+}
+
+function parseTimeCheck(q) {
+  const m = q.match(/\b(?:at|around|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+  if (!m) return null;
+  let h = parseInt(m[1], 10);
+  const mm = m[2] ? parseInt(m[2], 10) : 0;
+  const ap = m[3].toLowerCase();
+  if (ap === "pm" && h < 12) h += 12;
+  if (ap === "am" && h === 12) h = 0;
+  return h * 60 + mm;
+}
+
+function parseDurationFromQuery(q, fallbackMin) {
+  const m = q.match(/\b(\d+(?:\.\d+)?)\s*(?:-|\s)?(?:hr|hrs|hour|hours)\b/i);
+  if (m) return Math.max(60, Math.min(480, Math.round(parseFloat(m[1]) * 60)));
+  return fallbackMin;
+}
+
+function answerQuestion(rawQ, durationOverrideMin = null) {
+  const q = rawQ.trim();
+  const lower = q.toLowerCase();
+  const dates = parseDatesFromQuery(q);
+  const zoneKey = parseZoneFromQuery(q);
+  const zone = GIS.zones[zoneKey];
+  const cfg = getConfig();
+  const isCompare = dates.length >= 2 || /\bcompare\b|\bvs\.?\b|\bversus\b/.test(lower);
+  const isShade = /\bshad(?:e|y|iest|ier)\b|\bcool(?:est|er)?\b|\bavoid\s+sun\b|\bno\s+sun\b/.test(lower);
+  const checkTimeMin = parseTimeCheck(q);
+
+  let durMin = durationOverrideMin || parseDurationFromQuery(q, state.qaDurationMin);
+  // Time-of-day window constraints
+  let minStart = 0, maxEnd = 1440;
+  if (/\bmorning\b|\bbrunch\b|\bbreakfast\b/.test(lower)) { minStart = 480; maxEnd = 780; }
+  else if (/\blunch\b|\bmidday\b/.test(lower)) { minStart = 660; maxEnd = 900; }
+  else if (/\bafternoon\b/.test(lower)) { minStart = 720; maxEnd = 1080; }
+  else if (/\bevening\b|\bdinner\b/.test(lower)) { minStart = 960; maxEnd = 1260; }
+
+  // Case 1: Multi-date comparison
+  if (isCompare && dates.length >= 2) {
+    const curves = dates.map(dt => {
+      const c = computeDayCurve(dt.y, dt.m, dt.d, zoneKey, cfg, 10);
+      const best = findBestWindow(c, durMin, isShade ? "shade" : "sun", minStart, maxEnd);
+      const totalSunHrs = c.points.reduce((acc, p) => acc + (p.pct / 100) * (c.stepMin / 60), 0);
+      return { dt, curve: c, best, totalSunHrs };
+    });
+    const primary = curves[0];
+    state.qaContext = {
+      type: "compare",
+      zoneKey,
+      curve: primary.curve,
+      best: primary.best,
+      curves,
+      date: primary.dt
+    };
+    const parts = curves.map(c =>
+      `<strong>${c.dt.label}</strong>: best ${Math.round(durMin/60)}h window <strong>${fmtTime(c.best.startMin)}–${fmtTime(c.best.endMin, c.curve.times.tzLabel)}</strong> (${Math.round(c.best.avgPct)}% avg sun, ${c.totalSunHrs.toFixed(1)} eq. full-sun hrs)`
+    );
+    return {
+      label: `Seasonal Comparison · ${zone.short}`,
+      headline: `${curves.map(c => c.dt.label.split(" ")[0]).join(" vs ")}`,
+      badge: `${Math.round(Math.max(...curves.map(c => c.best.avgPct)))}% max`,
+      summary: parts.join("<br>"),
+      avg: `${Math.round(primary.best.avgPct)}%`,
+      peak: `${Math.round(primary.best.peakPct)}%`,
+      elev: `${Math.round(primary.curve.times.maxElevation)}° max`,
+      curve: primary.curve,
+      best: primary.best,
+      jumpDate: primary.dt,
+      jumpMin: Math.round((primary.best.startMin + primary.best.endMin) / 2)
+    };
+  }
+
+  const dt = dates[0];
+  const curve = computeDayCurve(dt.y, dt.m, dt.d, zoneKey, cfg, 10);
+
+  // Case 2: Specific time check ("Will the backyard have sun at 5 PM on June 21?")
+  if (checkTimeMin !== null && !/\bbest\b|\bmaximize\b|\bwindow\b|\btimeframe\b/.test(lower)) {
+    const sun = solarPosition(dt.y, dt.m, dt.d, checkTimeMin);
+    const pct = computeZoneSunPct(zoneKey, sun, { ...cfg, month: dt.m });
+    const best = findBestWindow(curve, durMin, isShade ? "shade" : "sun", minStart, maxEnd);
+    const status = sun.elevation <= 0.5 ? "After sunset (dark)" :
+      pct >= 70 ? "Mostly sunny" : pct >= 35 ? "Partly sunny / mixed shade" : "Mostly shaded";
+
+    // Diagnose main shadow source at that time
+    const pts = ZONE_SAMPLES[zoneKey];
+    const causes = {};
+    for (const p of pts) {
+      const r = evalPointSun(p[0], p[1], sun, { ...cfg, month: dt.m });
+      if (r.sun < 0.95) causes[r.cause] = (causes[r.cause] || 0) + 1;
+    }
+    const topCause = Object.entries(causes).sort((a, b) => b[1] - a[1])[0];
+    const causeNote = topCause ? `Primary shade comes from <strong>${topCause[0]}</strong>.` : `No structures or trees are casting shadows on this zone.`;
+
+    state.qaContext = { type: "timecheck", zoneKey, curve, best, checkMin: checkTimeMin, date: dt };
+    return {
+      label: `${zone.short} on ${dt.label} at ${fmtTime(checkTimeMin, curve.times.tzLabel)}`,
+      headline: `${status} (${Math.round(pct)}%)`,
+      badge: `${Math.round(pct)}% sun`,
+      summary: `At <strong>${fmtTime(checkTimeMin, curve.times.tzLabel)}</strong>, the sun is at <strong>${sun.elevation.toFixed(1)}°</strong> elevation (${compassDir(sun.azimuth)}, ${Math.round(sun.azimuth)}°). ${causeNote} Sunset is at ${fmtTime(curve.times.sunset, curve.times.tzLabel)}.`,
+      avg: `${Math.round(pct)}%`,
+      peak: `${Math.round(Math.max(...curve.points.map(p => p.pct)))}%`,
+      elev: `${Math.max(0, sun.elevation).toFixed(1)}°`,
+      curve,
+      best: { startMin: checkTimeMin - 15, endMin: checkTimeMin + 15, avgPct: pct, peakPct: pct, minElev: sun.elevation, maxElev: sun.elevation },
+      jumpDate: dt,
+      jumpMin: checkTimeMin
+    };
+  }
+
+  // Case 3: Optimal timeframe query (e.g., "party on march 17, best timeframe to maximize sunlight in the back yard")
+  const best = findBestWindow(curve, durMin, isShade ? "shade" : "sun", minStart, maxEnd);
+  const tz = curve.times.tzLabel;
+  const midMin = Math.round((best.startMin + best.endMin) / 2);
+  const midSun = solarPosition(dt.y, dt.m, dt.d, midMin);
+
+  // Explain WHY this timeframe wins based on real shadow drivers before & after the window
+  const preSun = solarPosition(dt.y, dt.m, dt.d, Math.max(curve.times.sunrise + 45, best.startMin - 90));
+  const postSun = solarPosition(dt.y, dt.m, dt.d, Math.min(curve.times.sunset - 45, best.endMin + 90));
+  const prePct = computeZoneSunPct(zoneKey, preSun, { ...cfg, month: dt.m });
+  const postPct = computeZoneSunPct(zoneKey, postSun, { ...cfg, month: dt.m });
+  const leafNote = (cfg.treesOn && getDeciduousLeafFactor(dt.m, cfg.foliageMode) < 0.3)
+    ? ` Deciduous NW woods are still leaf-off in ${new Date(dt.y, dt.m - 1, dt.d).toLocaleDateString("en-US", { month: "long" })}, letting dappled light through while evergreen pines stay shaded.`
+    : "";
+
+  let explanation = "";
+  if (isShade) {
+    explanation = `For a <strong>${(durMin / 60).toFixed(durMin % 60 ? 1 : 0)}-hour</strong> window on <strong>${dt.label}</strong>, <strong>${fmtTime(best.startMin)} – ${fmtTime(best.endMin, tz)}</strong> offers the most shade in the ${zone.short} (averaging <strong>${Math.round(100 - best.avgPct)}% shaded</strong>, only ${Math.round(best.avgPct)}% direct sun) while the sun sits at ${Math.round(best.minElev)}°–${Math.round(best.maxElev)}° elevation.`;
+  } else {
+    let driverTxt = "";
+    if (zoneKey === "backyard") {
+      driverTxt = `Because the house sits to the SSE of the fenced backyard, morning sun casts a long house shadow across the lawn (${Math.round(prePct)}% sunlit earlier), while midday/early-afternoon sun climbs to ${Math.round(best.maxElev)}° and shrinks the house shadow to just behind the rear wall. Later in the afternoon (${Math.round(postPct)}% sunlit), low western sun brings shadows from the SW/W treeline and the neighboring house to the west.`;
+    } else if (zoneKey === "deck") {
+      driverTxt = `The rear deck sits directly against the NNW wall of the house, so it stays shaded during low morning/midday sun until the sun climbs high enough or swings WSW past the house edge.`;
+    } else if (zoneKey === "frontyard") {
+      driverTxt = `Your front yard faces open South-Southeast toward the street with minimal obstructions, enjoying broad uninterrupted sunshine across midday.`;
+    } else {
+      driverTxt = `The west side yard opens up once the sun clears the main house to the east, before the neighboring house and west trees cast late-day shadows.`;
+    }
+    explanation = `For a <strong>${(durMin / 60).toFixed(durMin % 60 ? 1 : 0)}-hour</strong> window on <strong>${dt.label}</strong>, aim for <strong>${fmtTime(best.startMin)} – ${fmtTime(best.endMin, tz)}</strong>. The ${zone.short} averages <strong>${Math.round(best.avgPct)}% direct sun</strong> (peaking at ${Math.round(best.peakPct)}%). ${driverTxt}${leafNote}`;
+  }
+
+  state.qaContext = { type: "window", zoneKey, curve, best, date: dt, isShade };
+  return {
+    label: `Best ${(durMin / 60).toFixed(durMin % 60 ? 1 : 0)}h ${isShade ? "Shade" : "Sunlight"} · ${zone.short} · ${dt.label}`,
+    headline: `${fmtTime(best.startMin)} – ${fmtTime(best.endMin, tz)}`,
+    badge: isShade ? `${Math.round(100 - best.avgPct)}% shade` : `${Math.round(best.avgPct)}% sun`,
+    summary: explanation,
+    avg: isShade ? `${Math.round(100 - best.avgPct)}% shd` : `${Math.round(best.avgPct)}%`,
+    peak: isShade ? `${Math.round(100 - best.minPct)}% shd` : `${Math.round(best.peakPct)}%`,
+    elev: `${Math.round(best.minElev)}°–${Math.round(best.maxElev)}°`,
+    curve,
+    best,
+    jumpDate: dt,
+    jumpMin: midMin
+  };
+}
+
+// ============================================================================
+// 6. STATE & VIEWPORT MANAGEMENT
+// ============================================================================
+const state = {
+  dateStr: "2026-03-17",
+  minutes: 780, // 1:00 PM EDT
+  playing: false,
+  playWindowEnd: null,
+  overlayMode: "shadows", // "shadows" | "heatmap"
+  viewCenterX: -2,
+  viewCenterY: 14,
+  scale: 6.8, // pixels per meter (auto-tuned on resize)
+  viewPreset: "yard", // "yard" | "lot"
+  probe: null, // {x, y}
+  qaDurationMin: 180,
+  qaContext: null,
+  heatmapCacheKey: "",
+  heatmapGrid: null
+};
+
+function getDateParts() {
+  const [y, m, d] = state.dateStr.split("-").map(Number);
+  return { year: y, month: m, day: d };
+}
+
+function getConfig() {
+  const { month } = getDateParts();
+  return {
+    month,
+    zonesOn: document.getElementById("chkZones").checked,
+    parcelOn: document.getElementById("chkParcel").checked,
+    sunArcOn: document.getElementById("chkSunArc").checked,
+    fenceOn: document.getElementById("chkFence").checked,
+    neighborsOn: document.getElementById("chkNeighbors").checked,
+    treesOn: document.getElementById("chkTrees").checked,
+    treeHeightM: parseFloat(document.getElementById("sldTreeH").value) * 0.3048,
+    houseRidgeM: parseFloat(document.getElementById("sldHouseH").value) * 0.3048,
+    foliageMode: document.getElementById("selFoliage").value
+  };
+}
+
+// ============================================================================
+// 7. CANVAS RENDERING (LIVE SHADOWS + SUN-HOURS HEATMAP + THEME SYNC)
+// ============================================================================
+const mapCanvas = document.getElementById("mapCanvas");
+const mapCtx = mapCanvas.getContext("2d");
+const curveCanvas = document.getElementById("curveCanvas");
+const curveCtx = curveCanvas.getContext("2d");
+
+function isLightTheme() {
+  if (document.documentElement.classList.contains("light")) return true;
+  if (document.documentElement.classList.contains("dark")) return false;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+  if (bg.startsWith("#")) {
+    const hex = bg.length === 4 ? bg[1]+bg[1]+bg[2]+bg[2]+bg[3]+bg[3] : bg.slice(1, 7);
+    const r = parseInt(hex.slice(0,2), 16), g = parseInt(hex.slice(2,4), 16), b = parseInt(hex.slice(4,6), 16);
+    return (0.299*r + 0.587*g + 0.114*b) > 128;
+  }
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+}
+
+function getPalette() {
+  const light = isLightTheme();
+  return light ? {
+    bg: "#eef2eb",
+    lawn: "#dce8cf",
+    woodsFill: "rgba(63, 108, 66, 0.22)",
+    woodsStroke: "rgba(45, 92, 52, 0.55)",
+    road: "#cbd5e1",
+    roadLine: "#94a3b8",
+    driveway: "#b8c1cc",
+    parcelStroke: "#b45309",
+    neighborParcel: "rgba(100, 116, 139, 0.28)",
+    houseMain: "#475569",
+    houseRoofLight: "#64748b",
+    houseRoofDark: "#334155",
+    houseStroke: "#0f172a",
+    neighborFill: "#94a3b8",
+    neighborStroke: "#475569",
+    deckFill: "#d6b084",
+    deckStroke: "#92400e",
+    shedFill: "#64748b",
+    fenceStroke: "#78350f",
+    shadowBldg: "rgba(15, 23, 42, 0.42)",
+    shadowTree: "rgba(15, 38, 28, 0.34)",
+    shadowTreeBare: "rgba(30, 41, 59, 0.17)",
+    textMain: "#0f172a",
+    textMuted: "#475569",
+    grid: "rgba(15, 23, 42, 0.06)",
+    sunColor: "#f59e0b",
+    sunGlow: "rgba(245, 158, 11, 0.22)"
+  } : {
+    bg: "#11181c",
+    lawn: "#1a2820",
+    woodsFill: "rgba(34, 84, 54, 0.34)",
+    woodsStroke: "rgba(74, 222, 128, 0.32)",
+    road: "#242e38",
+    roadLine: "#3b4958",
+    driveway: "#2f3a45",
+    parcelStroke: "#f59e0b",
+    neighborParcel: "rgba(148, 163, 184, 0.18)",
+    houseMain: "#475569",
+    houseRoofLight: "#64748b",
+    houseRoofDark: "#334155",
+    houseStroke: "#e2e8f0",
+    neighborFill: "#334155",
+    neighborStroke: "#64748b",
+    deckFill: "#92623a",
+    deckStroke: "#f59e0b",
+    shedFill: "#475569",
+    fenceStroke: "#d97706",
+    shadowBldg: "rgba(2, 6, 15, 0.62)",
+    shadowTree: "rgba(2, 14, 10, 0.50)",
+    shadowTreeBare: "rgba(2, 8, 18, 0.25)",
+    textMain: "#f1f5f9",
+    textMuted: "#94a3b8",
+    grid: "rgba(255, 255, 255, 0.05)",
+    sunColor: "#fbbf24",
+    sunGlow: "rgba(251, 191, 36, 0.25)"
+  };
+}
+
+function w2s(x, y, W, H) {
+  return [
+    W / 2 + (x - state.viewCenterX) * state.scale,
+    H / 2 - (y - state.viewCenterY) * state.scale
+  ];
+}
+
+function s2w(sx, sy, W, H) {
+  return [
+    state.viewCenterX + (sx - W / 2) / state.scale,
+    state.viewCenterY - (sy - H / 2) / state.scale
+  ];
+}
+
+function drawPoly(ctx, poly, W, H, fill, stroke, lineWidth = 1, dash = null) {
+  if (!poly || poly.length < 3) return;
+  ctx.beginPath();
+  const [x0, y0] = w2s(poly[0][0], poly[0][1], W, H);
+  ctx.moveTo(x0, y0);
+  for (let i = 1; i < poly.length; i++) {
+    const [xi, yi] = w2s(poly[i][0], poly[i][1], W, H);
+    ctx.lineTo(xi, yi);
+  }
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) {
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function computeHeatmap(cfg) {
+  const { year, month, day } = getDateParts();
+  const key = `${state.dateStr}|${cfg.treeHeightM.toFixed(1)}|${cfg.houseRidgeM.toFixed(1)}|${cfg.fenceOn}|${cfg.neighborsOn}|${cfg.treesOn}|${cfg.foliageMode}`;
+  if (state.heatmapCacheKey === key && state.heatmapGrid) return state.heatmapGrid;
+
+  const times = getSunTimes(year, month, day);
+  const stepMin = 20;
+  const suns = [];
+  for (let m = Math.ceil(times.sunrise / stepMin) * stepMin; m <= times.sunset; m += stepMin) {
+    const s = solarPosition(year, month, day, m);
+    if (s.elevation > 1.0) suns.push(s);
+  }
+  const dtHr = stepMin / 60;
+  // Grid covering the cleared yard + immediate surroundings
+  const minX = -32, maxX = 32, minY = -44, maxY = 58, cell = 1.6;
+  const cols = Math.ceil((maxX - minX) / cell);
+  const rows = Math.ceil((maxY - minY) / cell);
+  const values = new Float32Array(cols * rows);
+  let maxHrs = 0;
+
+  for (let r = 0; r < rows; r++) {
+    const y = minY + (r + 0.5) * cell;
+    for (let c = 0; c < cols; c++) {
+      const x = minX + (c + 0.5) * cell;
+      if (!pointInPoly(x, y, GIS.parcel.poly)) {
+        values[r * cols + c] = -1;
+        continue;
+      }
+      if (pointInPoly(x, y, MAIN_BLDG.poly) || pointInPoly(x, y, GIS.garage.poly) || pointInPoly(x, y, GIS.shed.poly)) {
+        values[r * cols + c] = -1;
+        continue;
+      }
+      let hrs = 0;
+      for (let i = 0; i < suns.length; i++) {
+        hrs += evalPointSun(x, y, suns[i], cfg).sun * dtHr;
+      }
+      values[r * cols + c] = hrs;
+      if (hrs > maxHrs) maxHrs = hrs;
+    }
+  }
+  state.heatmapCacheKey = key;
+  state.heatmapGrid = { minX, minY, cell, cols, rows, values, maxHrs: Math.max(8, Math.ceil(maxHrs)) };
+  return state.heatmapGrid;
+}
+
+function heatColor(t) {
+  // Smooth 5-stop ramp: deep slate -> blue -> emerald -> gold -> orange
+  const stops = [
+    [0.00, [30, 41, 59]],
+    [0.22, [59, 130, 246]],
+    [0.48, [34, 197, 94]],
+    [0.74, [250, 204, 21]],
+    [1.00, [249, 115, 22]]
+  ];
+  const x = Math.max(0, Math.min(1, t));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0] = stops[i], [t1, c1] = stops[i + 1];
+    if (x <= t1) {
+      const f = (x - t0) / (t1 - t0);
+      const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+      const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+      const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+      return `rgba(${r},${g},${b},0.68)`;
+    }
+  }
+  return "rgba(249,115,22,0.68)";
+}
+
+function drawBuildingShadow(ctx, poly, eaveH, ridgePts, ridgeH, sun, W, H, fill) {
+  if (sun.elevation <= 0.5) return;
+  const tanEl = Math.tan(Math.max(sun.elevation, 2.0) * DEG);
+  const azRad = sun.azimuth * DEG;
+  const shx = -Math.sin(azRad), shy = -Math.cos(azRad);
+
+  const pts = poly.slice();
+  const dEave = Math.min(85, eaveH / tanEl);
+  for (const p of poly) pts.push([p[0] + shx * dEave, p[1] + shy * dEave]);
+  if (ridgePts && ridgeH > eaveH) {
+    const dRidge = Math.min(95, ridgeH / tanEl);
+    for (const rp of ridgePts) pts.push([rp[0] + shx * dRidge, rp[1] + shy * dRidge]);
+  }
+  const hull = convexHull(pts);
+  drawPoly(ctx, hull, W, H, fill, null);
+}
+
+function drawMap() {
+  const rect = mapCanvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.max(200, Math.floor(rect.width));
+  const H = Math.max(200, Math.floor(rect.height));
+  if (mapCanvas.width !== W * dpr || mapCanvas.height !== H * dpr) {
+    mapCanvas.width = W * dpr;
+    mapCanvas.height = H * dpr;
+  }
+  mapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const pal = getPalette();
+  const { year, month, day } = getDateParts();
+  const cfg = getConfig();
+  const sun = solarPosition(year, month, day, state.minutes);
+  const times = getSunTimes(year, month, day);
+
+  // 1. Background
+  mapCtx.fillStyle = pal.bg;
+  mapCtx.fillRect(0, 0, W, H);
+
+  // Subtle 10m metric grid
+  const [wMinX, wMaxY] = s2w(0, 0, W, H);
+  const [wMaxX, wMinY] = s2w(W, H, W, H);
+  mapCtx.strokeStyle = pal.grid;
+  mapCtx.lineWidth = 1;
+  const gridStep = state.scale < 3 ? 20 : 10;
+  for (let gx = Math.floor(wMinX / gridStep) * gridStep; gx <= wMaxX; gx += gridStep) {
+    const [sx] = w2s(gx, 0, W, H);
+    mapCtx.beginPath(); mapCtx.moveTo(sx, 0); mapCtx.lineTo(sx, H); mapCtx.stroke();
+  }
+  for (let gy = Math.floor(wMinY / gridStep) * gridStep; gy <= wMaxY; gy += gridStep) {
+    const [, sy] = w2s(0, gy, W, H);
+    mapCtx.beginPath(); mapCtx.moveTo(0, sy); mapCtx.lineTo(W, sy); mapCtx.stroke();
+  }
+
+  // 2. Main Parcel Base Lawn
+  drawPoly(mapCtx, GIS.parcel.poly, W, H, pal.lawn, null);
+
+  // 3. Neighbor Parcel Outlines
+  if (cfg.parcelOn) {
+    for (const np of GIS.neighborParcels) {
+      drawPoly(mapCtx, np.poly, W, H, null, pal.neighborParcel, 1);
+    }
+  }
+
+  // 4. Streets
+  mapCtx.save();
+  mapCtx.lineCap = "round";
+  mapCtx.lineJoin = "round";
+  for (const st of GIS.streets) {
+    if (st.line.length < 2) continue;
+    mapCtx.beginPath();
+    const [x0, y0] = w2s(st.line[0][0], st.line[0][1], W, H);
+    mapCtx.moveTo(x0, y0);
+    for (let i = 1; i < st.line.length; i++) {
+      const [xi, yi] = w2s(st.line[i][0], st.line[i][1], W, H);
+      mapCtx.lineTo(xi, yi);
+    }
+    mapCtx.strokeStyle = pal.road;
+    mapCtx.lineWidth = Math.max(8, 9.5 * state.scale);
+    mapCtx.stroke();
+    mapCtx.strokeStyle = pal.roadLine;
+    mapCtx.lineWidth = 1;
+    mapCtx.setLineDash([6, 6]);
+    mapCtx.stroke();
+    mapCtx.setLineDash([]);
+  }
+  mapCtx.restore();
+
+  // 5. Driveway & Rear Deck
+  drawPoly(mapCtx, GIS.driveway, W, H, pal.driveway, pal.roadLine, 1);
+  drawPoly(mapCtx, GIS.deck.poly, W, H, pal.deckFill, pal.deckStroke, 1.2);
+
+  // 6. Named Yard Zones
+  if (cfg.zonesOn) {
+    const activeZoneKey = state.qaContext ? state.qaContext.zoneKey : "backyard";
+    for (const [k, z] of Object.entries(GIS.zones)) {
+      const isFocus = k === activeZoneKey;
+      const fill = isFocus ? z.color + "1c" : z.color + "0d";
+      const stroke = isFocus ? z.color + "aa" : z.color + "55";
+      drawPoly(mapCtx, z.poly, W, H, fill, stroke, isFocus ? 1.8 : 1, isFocus ? [5, 3] : [3, 4]);
+    }
+  }
+
+  // 7. Heatmap Overlay OR Live Shadows
+  if (state.overlayMode === "heatmap") {
+    const hm = computeHeatmap(cfg);
+    document.getElementById("heatmapMaxLbl").textContent = `${hm.maxHrs}h`;
+    const cellPx = hm.cell * state.scale + 0.8;
+    for (let r = 0; r < hm.rows; r++) {
+      const y = hm.minY + (r + 0.5) * hm.cell;
+      for (let c = 0; c < hm.cols; c++) {
+        const v = hm.values[r * hm.cols + c];
+        if (v < 0) continue;
+        const x = hm.minX + (c + 0.5) * hm.cell;
+        const [sx, sy] = w2s(x, y, W, H);
+        mapCtx.fillStyle = heatColor(v / hm.maxHrs);
+        mapCtx.fillRect(sx - cellPx / 2, sy - cellPx / 2, cellPx, cellPx);
+      }
+    }
+  } else {
+    // LIVE CAST SHADOWS
+    if (sun.elevation <= 0.5) {
+      mapCtx.fillStyle = "rgba(10, 15, 30, 0.45)";
+      mapCtx.fillRect(0, 0, W, H);
+    } else {
+      const tanEl = Math.tan(Math.max(sun.elevation, 2.0) * DEG);
+      const azRad = sun.azimuth * DEG;
+      const shx = -Math.sin(azRad), shy = -Math.cos(azRad);
+
+      // 7a. NW Forest Canopy Shadow
+      if (cfg.treesOn && cfg.treeHeightM > 0.5) {
+        const leafF = getDeciduousLeafFactor(month, cfg.foliageMode);
+        const dTree = Math.min(75, cfg.treeHeightM / tanEl);
+        const fShad = GIS.forest.poly.map(p => [p[0] + shx * dTree, p[1] + shy * dTree]);
+        // Draw forest edge shadow quads
+        mapCtx.save();
+        mapCtx.fillStyle = leafF < 0.3 ? pal.shadowTreeBare : pal.shadowTree;
+        const fp = GIS.forest.poly;
+        for (let i = 0; i < fp.length - 1; i++) {
+          const quad = [fp[i], fp[i + 1], fShad[i + 1], fShad[i]];
+          drawPoly(mapCtx, quad, W, H, mapCtx.fillStyle, null);
+        }
+        // Individual treeline crowns shadow
+        const treeScale = cfg.treeHeightM / 18.29;
+        for (const tr of GIS.edgeTrees) {
+          const dT = Math.min(75, (tr.h * treeScale) / tanEl);
+          const tx2 = tr.x + shx * dT, ty2 = tr.y + shy * dT;
+          const [sx1, sy1] = w2s(tr.x, tr.y, W, H);
+          const [sx2, sy2] = w2s(tx2, ty2, W, H);
+          const rPx = tr.r * state.scale;
+          mapCtx.strokeStyle = tr.type === "evergreen" ? pal.shadowTree : (leafF < 0.3 ? pal.shadowTreeBare : pal.shadowTree);
+          mapCtx.lineWidth = rPx * 1.85;
+          mapCtx.lineCap = "round";
+          mapCtx.beginPath();
+          mapCtx.moveTo(sx1, sy1);
+          mapCtx.lineTo(sx2, sy2);
+          mapCtx.stroke();
+        }
+        mapCtx.restore();
+      }
+
+      // 7b. Privacy Fence Shadow (6 ft)
+      if (cfg.fenceOn) {
+        const dFence = Math.min(25, 1.83 / tanEl);
+        const fPts = GIS.fence;
+        for (let i = 0; i < fPts.length - 1; i++) {
+          const a = fPts[i], b = fPts[i + 1];
+          const quad = [a, b, [b[0] + shx * dFence, b[1] + shy * dFence], [a[0] + shx * dFence, a[1] + shy * dFence]];
+          drawPoly(mapCtx, quad, W, H, pal.shadowBldg, null);
+        }
+      }
+
+      // 7c. Neighbor Building Shadows
+      if (cfg.neighborsOn) {
+        for (const b of GIS.buildings) {
+          if (b.isMain) continue;
+          drawBuildingShadow(mapCtx, b.poly, (b.eaveH + b.ridgeH) * 0.5, null, 0, sun, W, H, pal.shadowBldg);
+        }
+      }
+
+      // 7d. Main House (Gable Roof!), Garage, and Shed Shadows
+      const hScale = cfg.houseRidgeM / 9.14;
+      drawBuildingShadow(mapCtx, MAIN_BLDG.poly, MAIN_BLDG.eaveH * hScale, MAIN_RIDGE, cfg.houseRidgeM, sun, W, H, pal.shadowBldg);
+      drawBuildingShadow(mapCtx, GIS.garage.poly, GIS.garage.ridgeH * 0.85, null, 0, sun, W, H, pal.shadowBldg);
+      drawBuildingShadow(mapCtx, GIS.shed.poly, GIS.shed.ridgeH * 0.88, null, 0, sun, W, H, pal.shadowBldg);
+    }
+  }
+
+  // 8. Wooded Forest Canopy Polygon & Edge Trees
+  if (cfg.treesOn) {
+    drawPoly(mapCtx, GIS.forest.poly, W, H, pal.woodsFill, pal.woodsStroke, 1.5, [4, 3]);
+    const leafF = getDeciduousLeafFactor(month, cfg.foliageMode);
+    for (const tr of GIS.edgeTrees) {
+      const [sx, sy] = w2s(tr.x, tr.y, W, H);
+      const r = tr.r * state.scale;
+      mapCtx.beginPath();
+      mapCtx.arc(sx, sy, r, 0, Math.PI * 2);
+      if (tr.type === "evergreen") {
+        mapCtx.fillStyle = "rgba(22, 101, 52, 0.72)";
+        mapCtx.strokeStyle = "rgba(34, 197, 94, 0.75)";
+      } else {
+        mapCtx.fillStyle = leafF < 0.3 ? "rgba(120, 113, 108, 0.32)" : "rgba(77, 124, 15, 0.55)";
+        mapCtx.strokeStyle = leafF < 0.3 ? "rgba(148, 163, 184, 0.5)" : "rgba(132, 204, 22, 0.65)";
+      }
+      mapCtx.fill();
+      mapCtx.lineWidth = 1.2;
+      mapCtx.stroke();
+    }
+  }
+
+  // 9. Privacy Fence Line
+  if (cfg.fenceOn) {
+    mapCtx.save();
+    mapCtx.beginPath();
+    GIS.fence.forEach((p, idx) => {
+      const [sx, sy] = w2s(p[0], p[1], W, H);
+      if (idx === 0) mapCtx.moveTo(sx, sy); else mapCtx.lineTo(sx, sy);
+    });
+    mapCtx.strokeStyle = pal.fenceStroke;
+    mapCtx.lineWidth = 2;
+    mapCtx.setLineDash([4, 3]);
+    mapCtx.stroke();
+    mapCtx.restore();
+  }
+
+  // 10. Main Parcel Boundary
+  if (cfg.parcelOn) {
+    drawPoly(mapCtx, GIS.parcel.poly, W, H, null, pal.parcelStroke, 2, [8, 5]);
+  }
+
+  // 11. Buildings (Neighbors + Main House Roof Pitch + Garage + Shed)
+  if (cfg.neighborsOn) {
+    for (const b of GIS.buildings) {
+      if (b.isMain) continue;
+      drawPoly(mapCtx, b.poly, W, H, pal.neighborFill, pal.neighborStroke, 1.2);
+    }
+  }
+
+  // Shed & Garage
+  drawPoly(mapCtx, GIS.shed.poly, W, H, pal.shedFill, pal.houseStroke, 1.2);
+  drawPoly(mapCtx, GIS.garage.poly, W, H, pal.houseRoofDark, pal.houseStroke, 1.3);
+
+  // Main House 2-Slope Gable Roof Shading (south slope brighter, north slope darker!)
+  const p = MAIN_BLDG.poly;
+  const r0 = MAIN_RIDGE[0], r1 = MAIN_RIDGE[1];
+  drawPoly(mapCtx, [p[0], p[1], r1, r0], W, H, pal.houseRoofDark, null); // North slope
+  drawPoly(mapCtx, [r0, r1, p[2], p[3]], W, H, pal.houseRoofLight, null); // South slope
+  drawPoly(mapCtx, p, W, H, null, pal.houseStroke, 1.8);
+  // Roof ridge line
+  mapCtx.beginPath();
+  const [rx0, ry0] = w2s(r0[0], r0[1], W, H);
+  const [rx1, ry1] = w2s(r1[0], r1[1], W, H);
+  mapCtx.moveTo(rx0, ry0); mapCtx.lineTo(rx1, ry1);
+  mapCtx.strokeStyle = "#f8fafc";
+  mapCtx.lineWidth = 1.6;
+  mapCtx.stroke();
+
+  // Key Feature Labels
+  mapCtx.save();
+  mapCtx.textAlign = "center";
+  mapCtx.font = "600 12px system-ui, -apple-system, sans-serif";
+  const [hx, hy] = w2s(0, 0, W, H);
+  mapCtx.fillStyle = "#ffffff";
+  mapCtx.fillText("House", hx, hy + 4);
+
+  mapCtx.font = "500 12px system-ui, -apple-system, sans-serif";
+  mapCtx.fillStyle = pal.textMain;
+  const [byX, byY] = w2s(-4, 21, W, H);
+  mapCtx.fillText("Backyard", byX, byY);
+  const [fyX, fyY] = w2s(3, -22, W, H);
+  mapCtx.fillText("Front Yard", fyX, fyY);
+  if (state.scale > 4.2) {
+    const [shX, shY] = w2s(-0.8, 36.5, W, H);
+    mapCtx.fillStyle = "#ffffff";
+    mapCtx.fillText("Shed", shX, shY + 4);
+    const [dkX, dkY] = w2s(-4.2, 5.7, W, H);
+    mapCtx.fillStyle = pal.textMain;
+    mapCtx.fillText("Deck", dkX, dkY + 4);
+  }
+  const [wdX, wdY] = w2s(-32, 46, W, H);
+  mapCtx.fillStyle = pal.textMuted;
+  mapCtx.fillText("NW Woods (~" + Math.round(cfg.treeHeightM / 0.3048) + " ft)", wdX, wdY);
+  mapCtx.restore();
+
+  // 12. Sun Path Arc & Live Sun Orb + Ray Vector
+  if (cfg.sunArcOn) {
+    const arcRadiusM = state.viewPreset === "lot" ? 85 : 36;
+    const arcPts = [];
+    for (let m = Math.ceil(times.sunrise); m <= Math.floor(times.sunset); m += 10) {
+      const sp = solarPosition(year, month, day, m);
+      if (sp.elevation > 0) {
+        const az = sp.azimuth * DEG;
+        const r = arcRadiusM * (1 - sp.elevation / 150);
+        arcPts.push([Math.sin(az) * r, Math.cos(az) * r, sp.elevation]);
+      }
+    }
+    if (arcPts.length > 2) {
+      mapCtx.save();
+      mapCtx.beginPath();
+      arcPts.forEach((pt, idx) => {
+        const [sx, sy] = w2s(pt[0], pt[1], W, H);
+        if (idx === 0) mapCtx.moveTo(sx, sy); else mapCtx.lineTo(sx, sy);
+      });
+      mapCtx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+      mapCtx.lineWidth = 2;
+      mapCtx.setLineDash([5, 4]);
+      mapCtx.stroke();
+      mapCtx.setLineDash([]);
+
+      // Sunrise & Sunset ticks
+      const first = arcPts[0], last = arcPts[arcPts.length - 1];
+      const [srX, srY] = w2s(first[0], first[1], W, H);
+      const [ssX, ssY] = w2s(last[0], last[1], W, H);
+      mapCtx.font = "600 12px system-ui, sans-serif";
+      mapCtx.fillStyle = pal.sunColor;
+      mapCtx.textAlign = "left";
+      mapCtx.fillText("Rise " + fmtTime(times.sunrise), srX + 6, srY + 4);
+      mapCtx.textAlign = "right";
+      mapCtx.fillText("Set " + fmtTime(times.sunset), ssX - 6, ssY + 4);
+
+      // Current Sun Orb & Direction Ray
+      if (sun.elevation > 0.5) {
+        const az = sun.azimuth * DEG;
+        const r = arcRadiusM * (1 - sun.elevation / 150);
+        const [sunX, sunY] = w2s(Math.sin(az) * r, Math.cos(az) * r, W, H);
+        const [ctrX, ctrY] = w2s(0, 0, W, H);
+
+        // Direction ray toward house
+        mapCtx.beginPath();
+        mapCtx.moveTo(sunX, sunY);
+        mapCtx.lineTo(ctrX, ctrY);
+        mapCtx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+        mapCtx.lineWidth = 1.5;
+        mapCtx.stroke();
+
+        // Sun glow & orb
+        mapCtx.beginPath();
+        mapCtx.arc(sunX, sunY, 15, 0, Math.PI * 2);
+        mapCtx.fillStyle = pal.sunGlow;
+        mapCtx.fill();
+        mapCtx.beginPath();
+        mapCtx.arc(sunX, sunY, 7, 0, Math.PI * 2);
+        mapCtx.fillStyle = pal.sunColor;
+        mapCtx.fill();
+        mapCtx.strokeStyle = "#ffffff";
+        mapCtx.lineWidth = 1.5;
+        mapCtx.stroke();
+      }
+      mapCtx.restore();
+    }
+  }
+
+  // 13. Clicked Spot Probe Pin
+  if (state.probe) {
+    const [px, py] = w2s(state.probe.x, state.probe.y, W, H);
+    const res = evalPointSun(state.probe.x, state.probe.y, sun, cfg);
+    mapCtx.save();
+    mapCtx.beginPath();
+    mapCtx.arc(px, py, 10, 0, Math.PI * 2);
+    mapCtx.fillStyle = res.sun > 0.7 ? "rgba(245, 158, 11, 0.28)" : "rgba(59, 130, 246, 0.28)";
+    mapCtx.fill();
+    mapCtx.beginPath();
+    mapCtx.arc(px, py, 5, 0, Math.PI * 2);
+    mapCtx.fillStyle = res.sun > 0.7 ? "#f59e0b" : "#3b82f6";
+    mapCtx.fill();
+    mapCtx.strokeStyle = "#ffffff";
+    mapCtx.lineWidth = 2;
+    mapCtx.stroke();
+    mapCtx.restore();
+  }
+
+  // 14. North Compass & Scale Bar
+  mapCtx.save();
+  // North arrow top-right
+  const nx = W - 26, ny = 28;
+  mapCtx.beginPath();
+  mapCtx.arc(nx, ny, 16, 0, Math.PI * 2);
+  mapCtx.fillStyle = isLightTheme() ? "rgba(255,255,255,0.85)" : "rgba(15,23,42,0.78)";
+  mapCtx.fill();
+  mapCtx.strokeStyle = pal.roadLine;
+  mapCtx.lineWidth = 1;
+  mapCtx.stroke();
+  mapCtx.beginPath();
+  mapCtx.moveTo(nx, ny - 10); mapCtx.lineTo(nx - 5, ny + 4); mapCtx.lineTo(nx, ny + 1); mapCtx.lineTo(nx + 5, ny + 4);
+  mapCtx.closePath();
+  mapCtx.fillStyle = "#ef4444";
+  mapCtx.fill();
+  mapCtx.font = "700 12px system-ui, sans-serif";
+  mapCtx.fillStyle = pal.textMain;
+  mapCtx.textAlign = "center";
+  mapCtx.fillText("N", nx, ny + 29);
+
+  // Scale bar (50 ft = 15.24 m, or 100 ft when zoomed out)
+  const barFt = state.scale < 3.5 ? 100 : 50;
+  const barPx = (barFt * 0.3048) * state.scale;
+  const bx = W - 52 - barPx, by = H - 16;
+  mapCtx.strokeStyle = pal.textMain;
+  mapCtx.lineWidth = 2;
+  mapCtx.beginPath();
+  mapCtx.moveTo(bx, by - 4); mapCtx.lineTo(bx, by); mapCtx.lineTo(bx + barPx, by); mapCtx.lineTo(bx + barPx, by - 4);
+  mapCtx.stroke();
+  mapCtx.font = "600 12px ui-monospace, monospace";
+  mapCtx.fillStyle = pal.textMain;
+  mapCtx.textAlign = "center";
+  mapCtx.fillText(`${barFt} ft`, bx + barPx / 2, by - 6);
+  mapCtx.restore();
+
+  // 15. Update Telemetry HUD
+  updateHUD(sun, times, cfg);
+}
+
+function updateHUD(sun, times, cfg) {
+  const { year, month, day } = getDateParts();
+  const dtFmt = new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  document.getElementById("hdrDateTime").textContent = `${dtFmt} · ${fmtTime(state.minutes, times.tzLabel)}`;
+  document.getElementById("hdrSunPos").textContent = sun.elevation > 0
+    ? `Elev ${sun.elevation.toFixed(1)}° · Az ${Math.round(sun.azimuth)}° (${compassDir(sun.azimuth)})`
+    : `Below horizon (${sun.elevation.toFixed(1)}°)`;
+  document.getElementById("hdrDaylight").textContent = `Rise ${fmtTime(times.sunrise)} · Noon ${fmtTime(times.noon)} · Set ${fmtTime(times.sunset)}`;
+
+  const leafF = getDeciduousLeafFactor(month, cfg.foliageMode);
+  document.getElementById("hdrFoliageBadge").textContent =
+    leafF >= 0.9 ? "Full Canopy" : leafF >= 0.4 ? "Partial Foliage" : "Leaf-off Woods";
+
+  // Live Zone Sunlit %
+  document.getElementById("hudBackyard").textContent = `${Math.round(computeZoneSunPct("backyard", sun, cfg))}%`;
+  document.getElementById("hudDeck").textContent = `${Math.round(computeZoneSunPct("deck", sun, cfg))}%`;
+  document.getElementById("hudFront").textContent = `${Math.round(computeZoneSunPct("frontyard", sun, cfg))}%`;
+  document.getElementById("hudWest").textContent = `${Math.round(computeZoneSunPct("westyard", sun, cfg))}%`;
+
+  // Daylight bar on slider (slider spans 300..1260 min)
+  const sMin = 300, sSpan = 960;
+  const srPct = Math.max(0, Math.min(100, (times.sunrise - sMin) / sSpan * 100));
+  const ssPct = Math.max(0, Math.min(100, (times.sunset - sMin) / sSpan * 100));
+  const dlBar = document.getElementById("daylightBar");
+  dlBar.style.left = srPct + "%";
+  dlBar.style.width = Math.max(0, ssPct - srPct) + "%";
+
+  const bwBar = document.getElementById("bestWindowBar");
+  if (state.qaContext && state.qaContext.best && state.qaContext.date &&
+      state.qaContext.date.m === month && state.qaContext.date.d === day) {
+    const b0 = Math.max(0, Math.min(100, (state.qaContext.best.startMin - sMin) / sSpan * 100));
+    const b1 = Math.max(0, Math.min(100, (state.qaContext.best.endMin - sMin) / sSpan * 100));
+    bwBar.classList.remove("hidden");
+    bwBar.style.left = b0 + "%";
+    bwBar.style.width = Math.max(1, b1 - b0) + "%";
+  } else {
+    bwBar.classList.add("hidden");
+  }
+
+  // Update probe info if pinned
+  if (state.probe) updateProbeReadout();
+  drawCurveChart();
+}
+
+function updateProbeReadout() {
+  if (!state.probe) return;
+  const { x, y } = state.probe;
+  const { year, month, day } = getDateParts();
+  const cfg = getConfig();
+  const sun = solarPosition(year, month, day, state.minutes);
+  const nowRes = evalPointSun(x, y, sun, cfg);
+
+  // Determine zone label
+  let zoneName = pointInPoly(x, y, GIS.parcel.poly) ? "Property Lot" : "Adjacent Area";
+  for (const z of Object.values(GIS.zones)) {
+    if (pointInPoly(x, y, z.poly)) { zoneName = z.short; break; }
+  }
+
+  // Compute daily direct sun hours & sunny intervals at this exact spot
+  const times = getSunTimes(year, month, day);
+  let sunHrs = 0, intervals = [], inSun = false, startM = 0;
+  for (let m = Math.ceil(times.sunrise / 10) * 10; m <= times.sunset; m += 10) {
+    const sp = solarPosition(year, month, day, m);
+    const r = evalPointSun(x, y, sp, cfg);
+    sunHrs += r.sun * (10 / 60);
+    if (r.sun >= 0.65 && !inSun) { inSun = true; startM = m; }
+    if (r.sun < 0.65 && inSun) { inSun = false; intervals.push(`${fmtTime(startM)}–${fmtTime(m)}`); }
+  }
+  if (inSun) intervals.push(`${fmtTime(startM)}–${fmtTime(times.sunset)}`);
+  const intText = intervals.length ? intervals.slice(0, 2).join(", ") : "Shaded all day";
+  const nowLabel = nowRes.sun >= 0.95 ? "Direct Sun" : nowRes.sun >= 0.5 ? `Dappled (${nowRes.cause})` : `Shaded (${nowRes.cause})`;
+
+  document.getElementById("probeText").innerHTML =
+    `<strong>${zoneName}</strong> · Now: <strong>${nowLabel}</strong> · Today: <strong>${sunHrs.toFixed(1)} sun hrs</strong> (${intText})`;
+  document.getElementById("btnClearProbe").classList.remove("hidden");
+}
+
+function drawCurveChart() {
+  if (!state.qaContext || !state.qaContext.curve) return;
+  const rect = curveCanvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.max(150, Math.floor(rect.width));
+  const H = Math.max(90, Math.floor(rect.height));
+  if (curveCanvas.width !== W * dpr || curveCanvas.height !== H * dpr) {
+    curveCanvas.width = W * dpr;
+    curveCanvas.height = H * dpr;
+  }
+  curveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const light = isLightTheme();
+  const { curve, best } = state.qaContext;
+  const pts = curve.points;
+  if (!pts.length) return;
+
+  const padL = 32, padR = 10, padT = 12, padB = 22;
+  const cW = W - padL - padR, cH = H - padT - padB;
+  const minT = pts[0].min, maxT = pts[pts.length - 1].min;
+  const tx = m => padL + ((m - minT) / Math.max(1, maxT - minT)) * cW;
+  const ty = pct => padT + (1 - pct / 100) * cH;
+
+  curveCtx.clearRect(0, 0, W, H);
+
+  // Horizontal grid lines (0%, 50%, 100%)
+  curveCtx.strokeStyle = light ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.08)";
+  curveCtx.fillStyle = light ? "#64748b" : "#94a3b8";
+  curveCtx.font = "12px ui-monospace, monospace";
+  curveCtx.textAlign = "right";
+  for (const pct of [0, 50, 100]) {
+    const y = ty(pct);
+    curveCtx.beginPath(); curveCtx.moveTo(padL, y); curveCtx.lineTo(W - padR, y); curveCtx.stroke();
+    curveCtx.fillText(`${pct}%`, padL - 4, y + 4);
+  }
+
+  // Highlight optimal window band
+  if (best) {
+    const x0 = tx(best.startMin), x1 = tx(best.endMin);
+    curveCtx.fillStyle = state.qaContext.isShade ? "rgba(56, 189, 248, 0.22)" : "rgba(245, 158, 11, 0.24)";
+    curveCtx.fillRect(x0, padT, Math.max(3, x1 - x0), cH);
+    curveCtx.strokeStyle = state.qaContext.isShade ? "#0ea5e9" : "#f59e0b";
+    curveCtx.lineWidth = 1.5;
+    curveCtx.beginPath();
+    curveCtx.moveTo(x0, padT); curveCtx.lineTo(x0, padT + cH);
+    curveCtx.moveTo(x1, padT); curveCtx.lineTo(x1, padT + cH);
+    curveCtx.stroke();
+  }
+
+  // Area fill + curve line (plus multi-date curves if compare mode)
+  const series = state.qaContext.type === "compare"
+    ? state.qaContext.curves.map((c, idx) => ({ pts: c.curve.points, color: ["#f59e0b", "#22c55e", "#38bdf8"][idx % 3] }))
+    : [{ pts, color: "#f59e0b" }];
+
+  series.forEach((s, sIdx) => {
+    if (!s.pts.length) return;
+    curveCtx.beginPath();
+    s.pts.forEach((p, idx) => {
+      const x = tx(p.min), y = ty(p.pct);
+      if (idx === 0) curveCtx.moveTo(x, y); else curveCtx.lineTo(x, y);
+    });
+    if (sIdx === 0 && series.length === 1) {
+      curveCtx.lineTo(tx(s.pts[s.pts.length - 1].min), padT + cH);
+      curveCtx.lineTo(tx(s.pts[0].min), padT + cH);
+      curveCtx.closePath();
+      curveCtx.fillStyle = "rgba(245, 158, 11, 0.16)";
+      curveCtx.fill();
+      curveCtx.beginPath();
+      s.pts.forEach((p, idx) => {
+        const x = tx(p.min), y = ty(p.pct);
+        if (idx === 0) curveCtx.moveTo(x, y); else curveCtx.lineTo(x, y);
+      });
+    }
+    curveCtx.strokeStyle = s.color;
+    curveCtx.lineWidth = 2;
+    curveCtx.stroke();
+  });
+
+  // Current time cursor
+  if (state.minutes >= minT && state.minutes <= maxT) {
+    const cx = tx(state.minutes);
+    curveCtx.strokeStyle = light ? "#0f172a" : "#f8fafc";
+    curveCtx.lineWidth = 1.5;
+    curveCtx.setLineDash([3, 2]);
+    curveCtx.beginPath(); curveCtx.moveTo(cx, padT); curveCtx.lineTo(cx, padT + cH); curveCtx.stroke();
+    curveCtx.setLineDash([]);
+  }
+
+  // X-axis labels
+  curveCtx.fillStyle = light ? "#64748b" : "#94a3b8";
+  curveCtx.textAlign = "center";
+  const ticks = [Math.ceil(minT / 120) * 120, Math.round((minT + maxT) / 2 / 60) * 60, Math.floor(maxT / 120) * 120];
+  for (const tm of [...new Set(ticks)]) {
+    if (tm < minT || tm > maxT) continue;
+    const h = Math.floor(tm / 60);
+    const lbl = `${h % 12 || 12}${h >= 12 ? "p" : "a"}`;
+    curveCtx.fillText(lbl, tx(tm), H - 5);
+  }
+}
+
+// ============================================================================
+// 8. INTERACTIONS & CONTROLS WIRING
+// ============================================================================
+function setViewPreset(preset) {
+  state.viewPreset = preset;
+  const rect = mapCanvas.parentElement.getBoundingClientRect();
+  const minDim = Math.min(rect.width || 600, rect.height || 460);
+  if (preset === "lot") {
+    state.viewCenterX = -20;
+    state.viewCenterY = 62;
+    state.scale = Math.max(1.6, minDim / 235);
+    document.getElementById("btnViewLot").className = "px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium";
+    document.getElementById("btnViewYard").className = "px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90";
+  } else {
+    state.viewCenterX = -1;
+    state.viewCenterY = 10;
+    state.scale = Math.max(4.0, minDim / 94);
+    document.getElementById("btnViewYard").className = "px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium";
+    document.getElementById("btnViewLot").className = "px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90";
+  }
+  drawMap();
+}
+
+function runQA(questionText, autoJump = true) {
+  const ans = answerQuestion(questionText);
+  document.getElementById("qaHeadlineLabel").textContent = ans.label;
+  document.getElementById("qaHeadline").textContent = ans.headline;
+  document.getElementById("qaBadge").textContent = ans.badge;
+  document.getElementById("qaSummary").innerHTML = ans.summary;
+  document.getElementById("qaStatAvg").textContent = ans.avg;
+  document.getElementById("qaStatPeak").textContent = ans.peak;
+  document.getElementById("qaStatElev").textContent = ans.elev;
+  document.getElementById("chartTitle").textContent = `${GIS.zones[state.qaContext.zoneKey].short} Sunlit % Across Day`;
+
+  if (autoJump && ans.jumpDate) {
+    const { y, m, d } = ans.jumpDate;
+    state.dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    document.getElementById("dateInput").value = state.dateStr;
+    state.minutes = ans.jumpMin;
+    document.getElementById("timeSlider").value = Math.round(state.minutes / 5) * 5;
+  }
+  drawMap();
+}
+
+// Form & chip listeners
+document.getElementById("qaForm").addEventListener("submit", e => {
+  e.preventDefault();
+  runQA(document.getElementById("qaInput").value, true);
+});
+document.querySelectorAll(".qa-chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("qaInput").value = btn.dataset.q;
+    runQA(btn.dataset.q, true);
+  });
+});
+document.querySelectorAll(".dur-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.qaDurationMin = parseInt(btn.dataset.dur, 10);
+    document.querySelectorAll(".dur-btn").forEach(b => {
+      b.className = "dur-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]";
+    });
+    btn.className = "dur-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium";
+    runQA(document.getElementById("qaInput").value, false);
+  });
+});
+
+// Date & Time controls
+document.getElementById("dateInput").addEventListener("change", e => {
+  if (!e.target.value) return;
+  state.dateStr = e.target.value;
+  state.heatmapCacheKey = "";
+  drawMap();
+});
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.dateStr = btn.dataset.preset;
+    document.getElementById("dateInput").value = state.dateStr;
+    state.heatmapCacheKey = "";
+    drawMap();
+  });
+});
+document.getElementById("timeSlider").addEventListener("input", e => {
+  stopPlay();
+  state.minutes = parseFloat(e.target.value);
+  drawMap();
+});
+document.getElementById("btnNoon").addEventListener("click", () => {
+  stopPlay();
+  const { year, month, day } = getDateParts();
+  state.minutes = getSunTimes(year, month, day).noon;
+  document.getElementById("timeSlider").value = Math.round(state.minutes / 5) * 5;
+  drawMap();
+});
+
+// Animation loop
+let animHandle = null;
+function stopPlay() {
+  state.playing = false;
+  state.playWindowEnd = null;
+  if (animHandle) cancelAnimationFrame(animHandle);
+  animHandle = null;
+  document.getElementById("btnPlay").textContent = "▶ Play Day";
+}
+
+function startPlay(startMin = null, endMin = null) {
+  stopPlay();
+  const { year, month, day } = getDateParts();
+  const times = getSunTimes(year, month, day);
+  state.minutes = startMin !== null ? startMin : Math.max(300, Math.floor(times.sunrise));
+  state.playWindowEnd = endMin !== null ? endMin : Math.min(1260, Math.ceil(times.sunset));
+  state.playing = true;
+  state.overlayMode = "shadows";
+  syncOverlayBtn();
+  document.getElementById("btnPlay").textContent = "⏸ Pause";
+
+  let lastTs = performance.now();
+  function tick(ts) {
+    if (!state.playing) return;
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    state.minutes += dt * 42; // 42 simulated minutes per second
+    if (state.minutes >= state.playWindowEnd) {
+      state.minutes = state.playWindowEnd;
+      document.getElementById("timeSlider").value = Math.round(state.minutes / 5) * 5;
+      drawMap();
+      stopPlay();
+      return;
+    }
+    document.getElementById("timeSlider").value = Math.round(state.minutes / 5) * 5;
+    drawMap();
+    animHandle = requestAnimationFrame(tick);
+  }
+  animHandle = requestAnimationFrame(tick);
+}
+
+document.getElementById("btnPlay").addEventListener("click", () => {
+  if (state.playing) stopPlay(); else startPlay();
+});
+document.getElementById("btnPreviewWindow").addEventListener("click", () => {
+  if (!state.qaContext || !state.qaContext.best) return;
+  if (state.qaContext.date) {
+    const { y, m, d } = state.qaContext.date;
+    state.dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    document.getElementById("dateInput").value = state.dateStr;
+  }
+  setViewPreset("yard");
+  startPlay(state.qaContext.best.startMin, state.qaContext.best.endMin);
+});
+
+function syncOverlayBtn() {
+  const isHm = state.overlayMode === "heatmap";
+  document.getElementById("btnOverlayMode").textContent = isHm ? "Mode: Sun-Hours Heatmap" : "Mode: Live Shadows";
+  document.getElementById("heatmapLegend").classList.toggle("hidden", !isHm);
+}
+document.getElementById("btnOverlayMode").addEventListener("click", () => {
+  stopPlay();
+  state.overlayMode = state.overlayMode === "shadows" ? "heatmap" : "shadows";
+  syncOverlayBtn();
+  drawMap();
+});
+document.getElementById("btnShowHeatmap").addEventListener("click", () => {
+  stopPlay();
+  state.overlayMode = "heatmap";
+  syncOverlayBtn();
+  drawMap();
+});
+
+// View & Zoom buttons
+document.getElementById("btnViewYard").addEventListener("click", () => setViewPreset("yard"));
+document.getElementById("btnViewLot").addEventListener("click", () => setViewPreset("lot"));
+document.getElementById("btnZoomIn").addEventListener("click", () => { state.scale = Math.min(18, state.scale * 1.25); drawMap(); });
+document.getElementById("btnZoomOut").addEventListener("click", () => { state.scale = Math.max(1.2, state.scale / 1.25); drawMap(); });
+
+// Site parameters
+["chkZones", "chkParcel", "chkSunArc", "chkFence", "chkNeighbors", "chkTrees", "selFoliage"].forEach(id => {
+  document.getElementById(id).addEventListener("change", () => {
+    state.heatmapCacheKey = "";
+    runQA(document.getElementById("qaInput").value, false);
+  });
+});
+document.getElementById("sldTreeH").addEventListener("input", e => {
+  document.getElementById("lblTreeH").textContent = `${e.target.value} ft`;
+  state.heatmapCacheKey = "";
+  runQA(document.getElementById("qaInput").value, false);
+});
+document.getElementById("sldHouseH").addEventListener("input", e => {
+  document.getElementById("lblHouseH").textContent = `${e.target.value} ft`;
+  state.heatmapCacheKey = "";
+  runQA(document.getElementById("qaInput").value, false);
+});
+document.getElementById("btnToggleSettings").addEventListener("click", () => {
+  document.getElementById("settingsBody").classList.toggle("hidden");
+});
+
+// Canvas pan, zoom, and click-to-probe
+let dragging = false, moved = false, dragStartX = 0, dragStartY = 0, origCX = 0, origCY = 0;
+mapCanvas.addEventListener("pointerdown", e => {
+  dragging = true; moved = false;
+  dragStartX = e.clientX; dragStartY = e.clientY;
+  origCX = state.viewCenterX; origCY = state.viewCenterY;
+  mapCanvas.setPointerCapture(e.pointerId);
+});
+mapCanvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+  if (Math.hypot(dx, dy) > 4) moved = true;
+  state.viewCenterX = origCX - dx / state.scale;
+  state.viewCenterY = origCY + dy / state.scale;
+  drawMap();
+});
+mapCanvas.addEventListener("pointerup", e => {
+  if (!dragging) return;
+  dragging = false;
+  if (!moved) {
+    const rect = mapCanvas.getBoundingClientRect();
+    const [wx, wy] = s2w(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+    state.probe = { x: wx, y: wy };
+    drawMap();
+  }
+});
+mapCanvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+  state.scale = Math.max(1.2, Math.min(20, state.scale * factor));
+  drawMap();
+}, { passive: false });
+
+document.getElementById("btnClearProbe").addEventListener("click", () => {
+  state.probe = null;
+  document.getElementById("probeText").textContent = "Click any spot in the yard to inspect its exact sunny hours & shadow source (drag to pan, scroll to zoom).";
+  document.getElementById("btnClearProbe").classList.add("hidden");
+  drawMap();
+});
+
+// Click curve chart to scrub time
+curveCanvas.addEventListener("click", e => {
+  if (!state.qaContext || !state.qaContext.curve) return;
+  const rect = curveCanvas.getBoundingClientRect();
+  const pts = state.qaContext.curve.points;
+  const padL = 32, padR = 10;
+  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / (rect.width - padL - padR)));
+  const m = pts[0].min + frac * (pts[pts.length - 1].min - pts[0].min);
+  stopPlay();
+  state.minutes = Math.round(m / 5) * 5;
+  document.getElementById("timeSlider").value = state.minutes;
+  drawMap();
+});
+
+// Theme toggle button
+document.getElementById("btnTheme").addEventListener("click", () => {
+  const root = document.documentElement;
+  if (isLightTheme()) {
+    root.classList.remove("light");
+    root.classList.add("dark");
+  } else {
+    root.classList.remove("dark");
+    root.classList.add("light");
+  }
+  drawMap();
+});
+
+// Responsive resize & live theme switch sync
+new ResizeObserver(() => { drawMap(); }).observe(document.getElementById("canvasContainer"));
+window.addEventListener("themechange", () => { drawMap(); });
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawMap(); });
+}
+
+// Initial load: default view + immediately answer the user's March 17 party question!
+setViewPreset("yard");
+runQA(document.getElementById("qaInput").value, true);
+</script>
+</body>
+</html>
