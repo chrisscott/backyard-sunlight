@@ -148,15 +148,15 @@
             <div class="flex flex-wrap items-center gap-2">
               <label class="text-xs text-[var(--muted-foreground)] flex items-center gap-1.5">
                 Date
-                <input id="dateInput" type="date" value="2026-03-17"
+                <input id="dateInput" type="date"
                   class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-mono" />
               </label>
               <div class="flex flex-wrap items-center gap-1 text-xs">
-                <button data-preset="2026-03-17" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Mar 17</button>
-                <button data-preset="2026-03-20" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Spring Eq</button>
-                <button data-preset="2026-06-21" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Summer Sol</button>
-                <button data-preset="2026-09-22" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Fall Eq</button>
-                <button data-preset="2026-12-21" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Winter Sol</button>
+                <button id="btnTodayPreset" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Today</button>
+                <button data-preset-md="03-20" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Spring Eq</button>
+                <button data-preset-md="06-21" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Summer Sol</button>
+                <button data-preset-md="09-22" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Fall Eq</button>
+                <button data-preset-md="12-21" class="preset-btn px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">Winter Sol</button>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -201,7 +201,7 @@
 
           <form id="qaForm" class="flex gap-1.5">
             <input id="qaInput" type="text"
-              value="If I have a party on March 17, what is the best timeframe to maximize the sunlight in the back yard?"
+              value="What is the best timeframe today to maximize the sunlight in the back yard?"
               placeholder="Ask about any date, yard zone, or event..."
               class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
             <button type="submit" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium shrink-0 hover:opacity-90">
@@ -855,7 +855,7 @@ const MONTHS = {
 function parseDatesFromQuery(q) {
   const lower = q.toLowerCase();
   const found = [];
-  const defaultYear = 2026;
+  const defaultYear = new Date().getFullYear();
 
   // Named astronomical / holiday dates
   if (/summer\s+solstice/.test(lower)) found.push({ y: defaultYear, m: 6, d: 21, label: "June 21 (Summer Solstice)" });
@@ -1086,9 +1086,32 @@ function answerQuestion(rawQ, durationOverrideMin = null) {
 // ============================================================================
 // 6. STATE & VIEWPORT MANAGEMENT
 // ============================================================================
+function getTodayDateStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDefaultMinutesForDate(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const times = getSunTimes(y, m, d);
+  const now = new Date();
+  const todayStr = getTodayDateStr();
+  if (dateStr === todayStr) {
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    if (nowMin >= times.sunrise + 10 && nowMin <= times.sunset - 10) {
+      return Math.max(300, Math.min(1260, Math.round(nowMin / 5) * 5));
+    }
+  }
+  return Math.max(300, Math.min(1260, Math.round(times.noon / 5) * 5));
+}
+
+const INITIAL_DATE_STR = getTodayDateStr();
 const state = {
-  dateStr: "2026-03-17",
-  minutes: 780, // 1:00 PM EDT
+  dateStr: INITIAL_DATE_STR,
+  minutes: getDefaultMinutesForDate(INITIAL_DATE_STR),
   playing: false,
   playWindowEnd: null,
   overlayMode: "shadows", // "shadows" | "heatmap"
@@ -1654,6 +1677,34 @@ function drawMap() {
         mapCtx.strokeStyle = "#ffffff";
         mapCtx.lineWidth = 1.5;
         mapCtx.stroke();
+
+        // Time badge attached to the sun orb (positioned outward along sun vector)
+        const sunLabel = fmtTime(state.minutes);
+        mapCtx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const tw = mapCtx.measureText(sunLabel).width;
+        const padX = 7, pillH = 22, pillW = tw + padX * 2;
+        const dxOut = sunX - ctrX, dyOut = sunY - ctrY;
+        const distOut = Math.hypot(dxOut, dyOut) || 1;
+        let lblX = sunX + (dxOut / distOut) * 26;
+        let lblY = sunY + (dyOut / distOut) * 22;
+        lblX = Math.max(pillW / 2 + 8, Math.min(W - pillW / 2 - 8, lblX));
+        lblY = Math.max(pillH / 2 + 8, Math.min(H - pillH / 2 - 8, lblY));
+        const rx = lblX - pillW / 2, ry = lblY - pillH / 2;
+
+        mapCtx.beginPath();
+        if (mapCtx.roundRect) mapCtx.roundRect(rx, ry, pillW, pillH, 11);
+        else mapCtx.rect(rx, ry, pillW, pillH);
+        mapCtx.fillStyle = isLightTheme() ? "rgba(255, 251, 235, 0.94)" : "rgba(15, 23, 42, 0.90)";
+        mapCtx.fill();
+        mapCtx.strokeStyle = pal.sunColor;
+        mapCtx.lineWidth = 1.4;
+        mapCtx.stroke();
+
+        mapCtx.fillStyle = isLightTheme() ? "#92400e" : "#fde68a";
+        mapCtx.textAlign = "center";
+        mapCtx.textBaseline = "middle";
+        mapCtx.fillText(sunLabel, lblX, lblY + 0.5);
+        mapCtx.textBaseline = "alphabetic";
       }
       mapCtx.restore();
     }
@@ -1970,7 +2021,14 @@ document.getElementById("dateInput").addEventListener("change", e => {
 });
 document.querySelectorAll(".preset-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    state.dateStr = btn.dataset.preset;
+    if (btn.id === "btnTodayPreset") {
+      state.dateStr = getTodayDateStr();
+      state.minutes = getDefaultMinutesForDate(state.dateStr);
+      document.getElementById("timeSlider").value = state.minutes;
+    } else if (btn.dataset.presetMd) {
+      const y = new Date().getFullYear();
+      state.dateStr = `${y}-${btn.dataset.presetMd}`;
+    }
     document.getElementById("dateInput").value = state.dateStr;
     state.heatmapCacheKey = "";
     drawMap();
@@ -2163,9 +2221,11 @@ if (window.matchMedia) {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawMap(); });
 }
 
-// Initial load: default view + immediately answer the user's March 17 party question!
+// Initial load: sync controls to current date/time, show yard view, and run today's Q&A
+document.getElementById("dateInput").value = state.dateStr;
+document.getElementById("timeSlider").value = state.minutes;
 setViewPreset("yard");
-runQA(document.getElementById("qaInput").value, true);
+runQA(document.getElementById("qaInput").value, false);
 </script>
 </body>
 </html>
