@@ -341,12 +341,40 @@
                 <input id="sldTreeH" type="range" min="0" max="85" step="5" value="60" class="w-full" />
               </div>
 
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[var(--muted-foreground)]">Roof Layout</span>
+                <select id="selRoofType" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+                  <option value="cross-gable" selected>Front-Gable + E Wing (Actual)</option>
+                  <option value="front-gable">Full Front-Gable (SSE–NNW)</option>
+                  <option value="side-gable">Side-Gable (WSW–ENE)</option>
+                </select>
+              </div>
+
               <div class="space-y-1">
                 <div class="flex justify-between">
-                  <span class="text-[var(--muted-foreground)]">House Ridge Height (2-Story)</span>
-                  <span id="lblHouseH" class="font-mono tabular-nums font-medium">30 ft</span>
+                  <span class="text-[var(--muted-foreground)]">Roof Pitch (Slope Angle)</span>
+                  <span id="lblRoofPitch" class="font-mono tabular-nums font-medium">10.5/12 (41°)</span>
                 </div>
-                <input id="sldHouseH" type="range" min="22" max="36" step="1" value="30" class="w-full" />
+                <input id="sldRoofPitch" type="range" min="4" max="14" step="0.5" value="10.5" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">2-Story Eave (Front Grade)</span>
+                  <span id="lblEaveH" class="font-mono tabular-nums font-medium">22 ft</span>
+                </div>
+                <input id="sldEaveH" type="range" min="16" max="26" step="0.5" value="22" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">Walkout / Backyard Grade Drop</span>
+                  <span id="lblWalkoutDrop" class="font-mono tabular-nums font-medium">+6.5 ft</span>
+                </div>
+                <input id="sldWalkoutDrop" type="range" min="0" max="12" step="0.5" value="6.5" class="w-full" />
+                <div id="lblRoofPeaks" class="text-[11px] font-mono tabular-nums text-[var(--muted-foreground)]">
+                  Backyard Eff. Ridge: Main 40.8 ft · E Wing 31.4 ft
+                </div>
               </div>
 
               <div class="flex items-center justify-between gap-2 pt-1">
@@ -360,7 +388,7 @@
             </div>
 
             <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-relaxed">
-              <strong class="text-[var(--foreground)]">Site Model:</strong> Property parcel, building roofprints, yard zones, and treeline modeled from public GIS footprints and aerial imagery.
+              <strong class="text-[var(--foreground)]">Site Model:</strong> Property parcel, footprints, and treeline from GIS data; house calibrated to a 2-story front-gable (SSE–NNW ridge) + 1-story side-gable east wing at 10.5/12 (41°) pitch with a ~6.5 ft walkout backyard grade drop.
             </div>
           </div>
         </section>
@@ -374,14 +402,143 @@
 // 1. ANONYMIZED GIS PROPERTY MODEL (Regional Southern New England solar ref)
 //    All coordinates in local meters (East = +x, North = +y) relative to house
 // ============================================================================
-const GIS = {"meta":{"lat":42.0,"lon":-71.3,"timezone":"America/New_York"},"parcel":{"lot_acres":1.91,"style":"Colonial","stories":"2","poly":[[22.62,-6.01],[21.26,-8.79],[20.01,-11.62],[18.88,-14.5],[17.86,-17.42],[16.76,-21.13],[15.85,-24.89],[15.25,-27.92],[14.89,-30.22],[14.59,-32.52],[14.47,-33.03],[14.12,-34.01],[13.79,-34.72],[13.25,-35.62],[12.78,-36.25],[12.25,-36.83],[11.68,-37.36],[11.06,-37.84],[10.4,-38.26],[9.71,-38.63],[8.99,-38.93],[8.24,-39.16],[7.48,-39.33],[6.7,-39.43],[5.92,-39.46],[-4.99,-39.23],[-4.84,-29.71],[-69.55,168.04],[-26.71,172.42],[22.62,-6.01]]},"neighborParcels":[{"poly":[[-4.99,-39.23],[-31.45,-38.52],[-34.97,-38.68],[-39.36,-39.06],[-89.38,167.68],[-69.55,168.04],[-4.84,-29.71],[-4.99,-39.23]]},{"poly":[[74.81,98.05],[81.59,34.78],[79.3,34.49],[77.03,34.12],[74.77,33.69],[72.52,33.18],[70.28,32.61],[68.07,31.97],[65.88,31.27],[63.71,30.5],[61.56,29.66],[59.44,28.75],[57.34,27.79],[55.28,26.76],[53.25,25.67],[51.25,24.51],[49.29,23.3],[47.37,22.03],[19.13,177.11],[49.87,180.26],[54.28,180.71],[53.43,151.98],[63.23,110.51],[65.56,100.61],[74.81,98.05]]},{"poly":[[83.96,-28.52],[65.03,-28.09],[30.1,-25.09],[30.66,-23.06],[31.29,-21.06],[31.99,-19.08],[33.02,-16.47],[34.16,-13.92],[35.1,-12.04],[36.44,-9.59],[37.52,-7.78],[38.66,-6.02],[40.27,-3.73],[41.98,-1.52],[43.33,0.09],[44.73,1.65],[46.68,3.65],[48.2,5.1],[50.3,6.94],[52.48,8.69],[54.17,9.94],[55.89,11.12],[58.26,12.61],[60.69,14.0],[62.55,14.96],[64.44,15.86],[67.0,16.96],[68.96,17.71],[70.94,18.39],[73.61,19.19],[75.64,19.72],[78.37,20.3],[80.43,20.66],[82.51,20.96],[85.28,21.23],[83.96,-28.52]]},{"poly":[[-39.36,-39.06],[-43.69,-39.62],[-47.99,-40.37],[-71.09,-46.97],[-72.04,-47.13],[-72.76,-47.17],[-73.68,-47.12],[-74.59,-46.95],[-126.11,167.01],[-89.38,167.68],[-39.36,-39.06]]},{"poly":[[65.03,-28.09],[64.25,-79.63],[36.38,-78.96],[35.31,-78.86],[34.52,-78.7],[33.5,-78.39],[32.52,-77.96],[31.59,-77.41],[30.73,-76.77],[30.14,-76.22],[29.43,-75.42],[28.82,-74.53],[28.31,-73.59],[27.84,-72.33],[27.59,-71.28],[27.45,-69.95],[28.12,-39.22],[28.3,-35.82],[28.66,-32.43],[28.96,-30.41],[29.34,-28.4],[30.1,-25.09],[65.03,-28.09]]},{"poly":[[47.37,22.03],[45.41,20.64],[43.56,19.24],[41.75,17.79],[39.98,16.28],[38.26,14.71],[36.59,13.09],[34.96,11.43],[33.39,9.71],[31.88,7.95],[30.41,6.14],[29.0,4.29],[27.65,2.39],[26.4,0.51],[24.81,-2.05],[23.68,-4.02],[22.62,-6.01],[-26.71,172.42],[19.13,177.11],[47.37,22.03]]},{"poly":[[13.46,-86.46],[-42.64,-85.22],[-46.73,-54.33],[-43.12,-53.52],[-41.05,-53.15],[-38.97,-52.85],[-36.88,-52.62],[-34.78,-52.45],[-32.68,-52.36],[-30.58,-52.33],[5.54,-53.2],[6.34,-53.32],[7.14,-53.5],[7.91,-53.76],[8.9,-54.2],[9.84,-54.76],[10.7,-55.42],[11.49,-56.17],[12.18,-57.01],[12.77,-57.93],[13.25,-58.91],[13.69,-60.2],[13.9,-61.26],[14.0,-62.62],[13.46,-86.46]]}],"buildings":[{"id":"bldg_1","isMain":false,"address":"Neighbor SE","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[41.32,-48.61],[60.74,-48.94],[60.58,-58.56],[49.36,-58.37],[49.39,-56.74],[41.19,-56.6]]},{"id":"bldg_8","isMain":false,"address":"Neighbor NE","stories":1,"style":"Ranch","eaveH":3.4,"ridgeH":5.6,"poly":[[55.83,57.44],[51.22,72.36],[56.18,73.9],[57.53,69.56],[62.28,71.04],[61.36,74.02],[64.18,74.89],[64.56,73.66],[68.27,74.82],[73.31,58.5],[65.84,56.17],[64.84,59.41]]},{"id":"bldg_11","isMain":false,"address":"Neighbor S","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-26.97,-72.08],[-22.2,-63.39],[-6.39,-72.14],[-11.16,-80.82]]},{"id":"bldg_12","isMain":false,"address":"Neighbor W","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-43.26,-6.61],[-23.11,-2.59],[-21.39,-11.28],[-41.54,-15.29]]},{"id":"bldg_16","isMain":false,"address":"Neighbor W2","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-71.42,-10.98],[-52.59,-6.94],[-50.93,-14.72],[-69.77,-18.76]]},{"id":"bldg_19","isMain":false,"address":"Neighbor NNE","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[16.56,34.66],[12.17,48.9],[19.0,51.02],[19.99,47.8],[24.33,49.15],[25.43,45.6],[32.11,47.68],[34.27,40.67]]},{"id":"bldg_22","isMain":true,"address":"Main House","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.14,"poly":[[-7.58,2.35],[3.91,6.93],[7.58,-2.35],[-3.91,-6.93]]},{"id":"bldg_25","isMain":false,"address":"Neighbor E","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[46.09,-17.68],[56.99,-2.37],[65.14,-8.21],[61.92,-12.74],[63.81,-14.1],[60.53,-18.71],[57.4,-16.46],[53.08,-22.52]]}],"garage":{"poly":[[3.98,6.74],[7.55,7.52],[9.77,1.95],[6.21,1.17]],"eaveH":3.2,"ridgeH":4.8},"shed":{"poly":[[-1.71,33.94],[1.63,35.28],[0.07,39.18],[-3.27,37.84]],"eaveH":2.4,"ridgeH":3.3},"deck":{"poly":[[-6.28,2.87],[-0.71,5.09],[-2.11,8.62],[-7.69,6.4]]},"driveway":[[21.2,-15.19],[22.94,-10.98],[15.64,3.52],[12.39,12.09],[5.21,7.41],[7.76,-0.07],[13.9,-3.19]],"fence":[[-7.58,2.35],[-10.09,0.24],[-18.32,19.41],[-9.28,32.66],[-0.24,46.06],[11.93,12.4],[7.55,7.52]],"zones":{"backyard":{"name":"Backyard (Fenced Lawn)","short":"Backyard","aliases":["backyard","back yard","rear yard","lawn","yard","fenced yard","back"],"poly":[[-7.58,2.35],[-10.09,0.24],[-18.32,19.41],[-9.28,32.66],[-0.24,46.06],[11.93,12.4],[7.55,7.52],[3.91,6.93]],"color":"#22c55e"},"deck":{"name":"Rear Deck / Patio","short":"Rear Deck","aliases":["deck","patio","porch","back deck","back patio","terrace"],"poly":[[-6.28,2.87],[-0.71,5.09],[-2.11,8.62],[-7.69,6.4]],"color":"#f59e0b"},"frontyard":{"name":"Front Yard","short":"Front Yard","aliases":["front yard","frontyard","front lawn","front"],"poly":[[-3.91,-6.93],[7.58,-2.35],[9.77,1.95],[17.38,-12.07],[13.9,-27.65],[8.11,-38.56],[-5.8,-39.03],[-11.02,-11.29]],"color":"#38bdf8"},"westyard":{"name":"West Side Yard","short":"West Side","aliases":["side yard","west yard","west side","left yard"],"poly":[[-10.09,0.24],[-18.32,19.41],[-23.53,12.09],[-14.49,-12.85],[-11.02,-11.29]],"color":"#a78bfa"}},"forest":{"poly":[[-79.4,13.65],[-58.53,16.76],[-37.67,8.19],[-26.08,9.75],[-18.55,20.19],[-9.28,33.59],[-0.01,47.15],[9.26,61.18],[19.7,78.32],[29.55,92.35],[42.3,107.15],[-79.4,118.06]],"defaultHeightM":18.29},"edgeTrees":[{"x":-38.25,"y":12.87,"r":4.2,"h":19.0,"type":"evergreen"},{"x":-24.35,"y":31.57,"r":4.5,"h":20.0,"type":"evergreen"},{"x":-11.02,"y":54.95,"r":5.2,"h":21.0,"type":"evergreen"},{"x":-6.96,"y":48.71,"r":4.8,"h":19.5,"type":"evergreen"},{"x":4.63,"y":68.19,"r":4.5,"h":18.5,"type":"evergreen"},{"x":22.59,"y":83.0,"r":4.6,"h":18.5,"type":"evergreen"},{"x":-29.56,"y":16.76,"r":5.5,"h":18.0,"type":"deciduous"},{"x":-19.71,"y":26.11,"r":5.5,"h":18.5,"type":"deciduous"},{"x":-15.07,"y":35.46,"r":5.8,"h":19.0,"type":"deciduous"},{"x":-2.9,"y":52.61,"r":5.2,"h":18.0,"type":"deciduous"},{"x":8.11,"y":72.09,"r":5.5,"h":18.5,"type":"deciduous"}],"streets":[{"line":[[19.01,-205.36],[20.01,-87.37]]},{"line":[[220.15,-90.57],[20.01,-87.37]]},{"line":[[20.01,-87.37],[20.36,-46.64]]},{"line":[[20.36,-46.64],[-31.01,-46.12],[-47.4,-48.31],[-88.38,-59.4]]},{"line":[[20.36,-46.64],[24.33,-19.25],[35.77,3.39],[52.94,18.28],[73.06,26.45],[87.22,28.27],[99.13,27.12],[167.58,11.97]]}]};
+const GIS = {"meta":{"lat":42.0,"lon":-71.3,"timezone":"America/New_York"},"parcel":{"lot_acres":1.91,"style":"Colonial","stories":"2","poly":[[22.62,-6.01],[21.26,-8.79],[20.01,-11.62],[18.88,-14.5],[17.86,-17.42],[16.76,-21.13],[15.85,-24.89],[15.25,-27.92],[14.89,-30.22],[14.59,-32.52],[14.47,-33.03],[14.12,-34.01],[13.79,-34.72],[13.25,-35.62],[12.78,-36.25],[12.25,-36.83],[11.68,-37.36],[11.06,-37.84],[10.4,-38.26],[9.71,-38.63],[8.99,-38.93],[8.24,-39.16],[7.48,-39.33],[6.7,-39.43],[5.92,-39.46],[-4.99,-39.23],[-4.84,-29.71],[-69.55,168.04],[-26.71,172.42],[22.62,-6.01]]},"neighborParcels":[{"poly":[[-4.99,-39.23],[-31.45,-38.52],[-34.97,-38.68],[-39.36,-39.06],[-89.38,167.68],[-69.55,168.04],[-4.84,-29.71],[-4.99,-39.23]]},{"poly":[[74.81,98.05],[81.59,34.78],[79.3,34.49],[77.03,34.12],[74.77,33.69],[72.52,33.18],[70.28,32.61],[68.07,31.97],[65.88,31.27],[63.71,30.5],[61.56,29.66],[59.44,28.75],[57.34,27.79],[55.28,26.76],[53.25,25.67],[51.25,24.51],[49.29,23.3],[47.37,22.03],[19.13,177.11],[49.87,180.26],[54.28,180.71],[53.43,151.98],[63.23,110.51],[65.56,100.61],[74.81,98.05]]},{"poly":[[83.96,-28.52],[65.03,-28.09],[30.1,-25.09],[30.66,-23.06],[31.29,-21.06],[31.99,-19.08],[33.02,-16.47],[34.16,-13.92],[35.1,-12.04],[36.44,-9.59],[37.52,-7.78],[38.66,-6.02],[40.27,-3.73],[41.98,-1.52],[43.33,0.09],[44.73,1.65],[46.68,3.65],[48.2,5.1],[50.3,6.94],[52.48,8.69],[54.17,9.94],[55.89,11.12],[58.26,12.61],[60.69,14.0],[62.55,14.96],[64.44,15.86],[67.0,16.96],[68.96,17.71],[70.94,18.39],[73.61,19.19],[75.64,19.72],[78.37,20.3],[80.43,20.66],[82.51,20.96],[85.28,21.23],[83.96,-28.52]]},{"poly":[[-39.36,-39.06],[-43.69,-39.62],[-47.99,-40.37],[-71.09,-46.97],[-72.04,-47.13],[-72.76,-47.17],[-73.68,-47.12],[-74.59,-46.95],[-126.11,167.01],[-89.38,167.68],[-39.36,-39.06]]},{"poly":[[65.03,-28.09],[64.25,-79.63],[36.38,-78.96],[35.31,-78.86],[34.52,-78.7],[33.5,-78.39],[32.52,-77.96],[31.59,-77.41],[30.73,-76.77],[30.14,-76.22],[29.43,-75.42],[28.82,-74.53],[28.31,-73.59],[27.84,-72.33],[27.59,-71.28],[27.45,-69.95],[28.12,-39.22],[28.3,-35.82],[28.66,-32.43],[28.96,-30.41],[29.34,-28.4],[30.1,-25.09],[65.03,-28.09]]},{"poly":[[47.37,22.03],[45.41,20.64],[43.56,19.24],[41.75,17.79],[39.98,16.28],[38.26,14.71],[36.59,13.09],[34.96,11.43],[33.39,9.71],[31.88,7.95],[30.41,6.14],[29.0,4.29],[27.65,2.39],[26.4,0.51],[24.81,-2.05],[23.68,-4.02],[22.62,-6.01],[-26.71,172.42],[19.13,177.11],[47.37,22.03]]},{"poly":[[13.46,-86.46],[-42.64,-85.22],[-46.73,-54.33],[-43.12,-53.52],[-41.05,-53.15],[-38.97,-52.85],[-36.88,-52.62],[-34.78,-52.45],[-32.68,-52.36],[-30.58,-52.33],[5.54,-53.2],[6.34,-53.32],[7.14,-53.5],[7.91,-53.76],[8.9,-54.2],[9.84,-54.76],[10.7,-55.42],[11.49,-56.17],[12.18,-57.01],[12.77,-57.93],[13.25,-58.91],[13.69,-60.2],[13.9,-61.26],[14.0,-62.62],[13.46,-86.46]]}],"buildings":[{"id":"bldg_1","isMain":false,"address":"Neighbor SE","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[41.32,-48.61],[60.74,-48.94],[60.58,-58.56],[49.36,-58.37],[49.39,-56.74],[41.19,-56.6]]},{"id":"bldg_8","isMain":false,"address":"Neighbor NE","stories":1,"style":"Ranch","eaveH":3.4,"ridgeH":5.6,"poly":[[55.83,57.44],[51.22,72.36],[56.18,73.9],[57.53,69.56],[62.28,71.04],[61.36,74.02],[64.18,74.89],[64.56,73.66],[68.27,74.82],[73.31,58.5],[65.84,56.17],[64.84,59.41]]},{"id":"bldg_11","isMain":false,"address":"Neighbor S","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-26.97,-72.08],[-22.2,-63.39],[-6.39,-72.14],[-11.16,-80.82]]},{"id":"bldg_12","isMain":false,"address":"Neighbor W","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-43.26,-6.61],[-23.11,-2.59],[-21.39,-11.28],[-41.54,-15.29]]},{"id":"bldg_16","isMain":false,"address":"Neighbor W2","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[-71.42,-10.98],[-52.59,-6.94],[-50.93,-14.72],[-69.77,-18.76]]},{"id":"bldg_19","isMain":false,"address":"Neighbor NNE","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[16.56,34.66],[12.17,48.9],[19.0,51.02],[19.99,47.8],[24.33,49.15],[25.43,45.6],[32.11,47.68],[34.27,40.67]]},{"id":"bldg_22","isMain":true,"address":"Main House","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.14,"poly":[[-7.58,2.35],[3.91,6.93],[7.58,-2.35],[-3.91,-6.93]]},{"id":"bldg_25","isMain":false,"address":"Neighbor E","stories":2,"style":"Colonial","eaveH":6.2,"ridgeH":9.0,"poly":[[46.09,-17.68],[56.99,-2.37],[65.14,-8.21],[61.92,-12.74],[63.81,-14.1],[60.53,-18.71],[57.4,-16.46],[53.08,-22.52]]}],"garage":{"poly":[[3.98,6.74],[7.55,7.52],[9.77,1.95],[6.21,1.17]],"eaveH":3.2,"ridgeH":4.8},"shed":{"poly":[[-1.71,33.94],[1.63,35.28],[0.07,39.18],[-3.27,37.84]],"eaveH":2.4,"ridgeH":3.3},"deck":{"poly":[[-6.28,2.87],[-0.71,5.09],[-2.11,8.62],[-7.69,6.4]]},"driveway":[[21.2,-15.19],[22.94,-10.98],[15.64,3.52],[12.39,12.09],[5.21,7.41],[7.76,-0.07],[13.9,-3.19]],"fence":[[-7.58,2.35],[-10.09,0.24],[-18.32,19.41],[-9.28,32.66],[-0.24,46.06],[11.93,12.4],[7.55,7.52],[3.91,6.93]],"zones":{"backyard":{"name":"Backyard (Fenced Lawn)","short":"Backyard","aliases":["backyard","back yard","rear yard","lawn","yard","fenced yard","back"],"poly":[[-7.58,2.35],[-10.09,0.24],[-18.32,19.41],[-9.28,32.66],[-0.24,46.06],[11.93,12.4],[7.55,7.52],[3.91,6.93]],"color":"#22c55e"},"deck":{"name":"Rear Deck / Patio","short":"Rear Deck","aliases":["deck","patio","porch","back deck","back patio","terrace"],"poly":[[-6.28,2.87],[-0.71,5.09],[-2.11,8.62],[-7.69,6.4]],"color":"#f59e0b"},"frontyard":{"name":"Front Yard","short":"Front Yard","aliases":["front yard","frontyard","front lawn","front"],"poly":[[-3.91,-6.93],[7.58,-2.35],[9.77,1.95],[17.38,-12.07],[13.9,-27.65],[8.11,-38.56],[-5.8,-39.03],[-11.02,-11.29]],"color":"#38bdf8"},"westyard":{"name":"West Side Yard","short":"West Side","aliases":["side yard","west yard","west side","left yard"],"poly":[[-10.09,0.24],[-18.32,19.41],[-23.53,12.09],[-14.49,-12.85],[-11.02,-11.29]],"color":"#a78bfa"}},"forest":{"poly":[[-79.4,13.65],[-58.53,16.76],[-37.67,8.19],[-26.08,9.75],[-18.55,20.19],[-9.28,33.59],[-0.01,47.15],[9.26,61.18],[19.7,78.32],[29.55,92.35],[42.3,107.15],[-79.4,118.06]],"defaultHeightM":18.29},"edgeTrees":[{"x":-38.25,"y":12.87,"r":4.2,"h":19.0,"type":"evergreen"},{"x":-24.35,"y":31.57,"r":4.5,"h":20.0,"type":"evergreen"},{"x":-11.02,"y":54.95,"r":5.2,"h":21.0,"type":"evergreen"},{"x":-6.96,"y":48.71,"r":4.8,"h":19.5,"type":"evergreen"},{"x":4.63,"y":68.19,"r":4.5,"h":18.5,"type":"evergreen"},{"x":22.59,"y":83.0,"r":4.6,"h":18.5,"type":"evergreen"},{"x":-29.56,"y":16.76,"r":5.5,"h":18.0,"type":"deciduous"},{"x":-19.71,"y":26.11,"r":5.5,"h":18.5,"type":"deciduous"},{"x":-15.07,"y":35.46,"r":5.8,"h":19.0,"type":"deciduous"},{"x":-2.9,"y":52.61,"r":5.2,"h":18.0,"type":"deciduous"},{"x":8.11,"y":72.09,"r":5.5,"h":18.5,"type":"deciduous"}],"streets":[{"line":[[19.01,-205.36],[20.01,-87.37]]},{"line":[[220.15,-90.57],[20.01,-87.37]]},{"line":[[20.01,-87.37],[20.36,-46.64]]},{"line":[[20.36,-46.64],[-31.01,-46.12],[-47.4,-48.31],[-88.38,-59.4]]},{"line":[[20.36,-46.64],[24.33,-19.25],[35.77,3.39],[52.94,18.28],[73.06,26.45],[87.22,28.27],[99.13,27.12],[167.58,11.97]]}]};
 
-// Main house ridge segment (runs along WSW-ENE centerline of Struct 22)
+// Main house local coordinate basis from Struct 22 (u = left-to-right ENE, v = front-to-back NNW)
 const MAIN_BLDG = GIS.buildings.find(b => b.isMain);
-const MAIN_RIDGE = [
-  [(MAIN_BLDG.poly[0][0] + MAIN_BLDG.poly[3][0]) / 2, (MAIN_BLDG.poly[0][1] + MAIN_BLDG.poly[3][1]) / 2],
-  [(MAIN_BLDG.poly[1][0] + MAIN_BLDG.poly[2][0]) / 2, (MAIN_BLDG.poly[1][1] + MAIN_BLDG.poly[2][1]) / 2]
-];
+const HOUSE_BASIS = (() => {
+  const p = MAIN_BLDG.poly; // p0=NW(rear-L), p1=NE(rear-R), p2=SE(front-R), p3=SW(front-L)
+  const ux0 = p[2][0] - p[3][0], uy0 = p[2][1] - p[3][1];
+  const uLen = Math.hypot(ux0, uy0);
+  const ux = ux0 / uLen, uy = uy0 / uLen;
+  const vx0 = p[0][0] - p[3][0], vy0 = p[0][1] - p[3][1];
+  const vLen = Math.hypot(vx0, vy0);
+  const vx = vx0 / vLen, vy = vy0 / vLen;
+  const cx = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4;
+  const cy = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4;
+  const uv = (u, v) => [cx + u * ux + v * vx, cy + u * uy + v * vy];
+  return { ux, uy, vx, vy, cx, cy, halfW: uLen / 2, halfD: vLen / 2, uv };
+})();
+
+// Precomputed 2D quads & ridge segments for each roof mode (independent of height/pitch)
+const ROOF_FOOTPRINTS = (() => {
+  const { uv, halfW, halfD } = HOUSE_BASIS;
+  // Actual house: 2-story front-gable spans west ~69% (u: -6.19..+2.35, width 8.54m = 28.0ft)
+  // East 1-story side-gable wing spans east ~31% of main footprint (u: +2.35..+6.19, v: -2.60..+5.00) + GIS.garage
+  const splitU = 2.35;
+  const main2sRidgeU = (-halfW + splitU) / 2; // -1.92m
+  const main2sHalfSpan = (splitU - (-halfW)) / 2; // 4.27m (14.0ft)
+
+  const wingV0 = -2.60, wingV1 = halfD;
+  const wingRidgeV = (wingV0 + wingV1) / 2; // +1.20m
+  const wingHalfSpan = (wingV1 - wingV0) / 2; // 3.80m (12.5ft)
+
+  // Garage prism from GIS.garage.poly: p0=NW, p1=NE, p2=SE, p3=SW; side-gable ridge runs WSW-ENE
+  const gp = GIS.garage.poly;
+  const garR0 = [(gp[0][0] + gp[3][0]) / 2, (gp[0][1] + gp[3][1]) / 2];
+  const garR1 = [(gp[1][0] + gp[2][0]) / 2, (gp[1][1] + gp[2][1]) / 2];
+  const garHalfSpan = Math.hypot(gp[0][0] - gp[3][0], gp[0][1] - gp[3][1]) / 2;
+
+  // Backyard shed prism: front-gable (double doors face house along v; ridge runs SSE-NNW)
+  const sp = GIS.shed.poly; // p0=SW, p1=SE, p2=NE, p3=NW
+  const shedR0 = [(sp[0][0] + sp[1][0]) / 2, (sp[0][1] + sp[1][1]) / 2];
+  const shedR1 = [(sp[2][0] + sp[3][0]) / 2, (sp[2][1] + sp[3][1]) / 2];
+  const shedHalfSpan = Math.hypot(sp[1][0] - sp[0][0], sp[1][1] - sp[0][1]) / 2;
+
+  return {
+    main2s: {
+      poly: [uv(-halfW, halfD), uv(splitU, halfD), uv(splitU, -halfD), uv(-halfW, -halfD)],
+      // Slopes: [polyA, polyB] split along ridge
+      slopeA: [uv(-halfW, halfD), uv(main2sRidgeU, halfD), uv(main2sRidgeU, -halfD), uv(-halfW, -halfD)], // West slope
+      slopeB: [uv(main2sRidgeU, halfD), uv(splitU, halfD), uv(splitU, -halfD), uv(main2sRidgeU, -halfD)], // East slope
+      normA: [-HOUSE_BASIS.ux, -HOUSE_BASIS.uy], // outward horizontal normal of West slope
+      normB: [HOUSE_BASIS.ux, HOUSE_BASIS.uy],   // outward horizontal normal of East slope
+      ridge: [uv(main2sRidgeU, -halfD), uv(main2sRidgeU, halfD)],
+      halfSpan: main2sHalfSpan,
+      label: "Main House Gable"
+    },
+    eastWing: {
+      poly: [uv(splitU, wingV1), uv(halfW, wingV1), uv(halfW, wingV0), uv(splitU, wingV0)],
+      slopeA: [uv(splitU, wingV1), uv(halfW, wingV1), uv(halfW, wingRidgeV), uv(splitU, wingRidgeV)], // North slope
+      slopeB: [uv(splitU, wingRidgeV), uv(halfW, wingRidgeV), uv(halfW, wingV0), uv(splitU, wingV0)], // South slope
+      normA: [HOUSE_BASIS.vx, HOUSE_BASIS.vy],   // North-facing slope normal
+      normB: [-HOUSE_BASIS.vx, -HOUSE_BASIS.vy], // South-facing slope normal
+      ridge: [uv(splitU, wingRidgeV), uv(halfW, wingRidgeV)],
+      halfSpan: wingHalfSpan,
+      label: "East Wing Roof"
+    },
+    garageWing: {
+      poly: gp,
+      slopeA: [gp[0], gp[1], garR1, garR0], // North slope
+      slopeB: [garR0, garR1, gp[2], gp[3]], // South slope
+      normA: [HOUSE_BASIS.vx, HOUSE_BASIS.vy],
+      normB: [-HOUSE_BASIS.vx, -HOUSE_BASIS.vy],
+      ridge: [garR0, garR1],
+      halfSpan: garHalfSpan,
+      label: "East Garage Roof"
+    },
+    fullFrontGable: {
+      poly: MAIN_BLDG.poly,
+      slopeA: [uv(-halfW, halfD), uv(0, halfD), uv(0, -halfD), uv(-halfW, -halfD)],
+      slopeB: [uv(0, halfD), uv(halfW, halfD), uv(halfW, -halfD), uv(0, -halfD)],
+      normA: [-HOUSE_BASIS.ux, -HOUSE_BASIS.uy],
+      normB: [HOUSE_BASIS.ux, HOUSE_BASIS.uy],
+      ridge: [uv(0, -halfD), uv(0, halfD)],
+      halfSpan: halfW,
+      label: "Main House Gable"
+    },
+    fullSideGable: {
+      poly: MAIN_BLDG.poly,
+      slopeA: [uv(-halfW, halfD), uv(halfW, halfD), uv(halfW, 0), uv(-halfW, 0)],
+      slopeB: [uv(-halfW, 0), uv(halfW, 0), uv(halfW, -halfD), uv(-halfW, -halfD)],
+      normA: [HOUSE_BASIS.vx, HOUSE_BASIS.vy],
+      normB: [-HOUSE_BASIS.vx, -HOUSE_BASIS.vy],
+      ridge: [uv(-halfW, 0), uv(halfW, 0)],
+      halfSpan: halfD,
+      label: "Main House Roof"
+    },
+    shed: {
+      poly: sp,
+      slopeA: [sp[0], shedR0, shedR1, sp[3]],
+      slopeB: [shedR0, sp[1], sp[2], shedR1],
+      normA: [-HOUSE_BASIS.ux, -HOUSE_BASIS.uy],
+      normB: [HOUSE_BASIS.ux, HOUSE_BASIS.uy],
+      ridge: [shedR0, shedR1],
+      halfSpan: shedHalfSpan,
+      eaveH: GIS.shed.eaveH,
+      ridgeH: GIS.shed.ridgeH,
+      pitchRatio: (GIS.shed.ridgeH - GIS.shed.eaveH) / shedHalfSpan,
+      label: "Backyard Shed"
+    }
+  };
+})();
+
+function getHousePrisms(cfg) {
+  const pitchRatio = cfg.roofPitch / 12; // rise / run
+  const dropM = cfg.walkoutDropM || 0;   // walkout basement / backyard grade drop
+  const eave2 = cfg.eaveHeightM + dropM;
+  const eave1 = Math.max(3.0, cfg.eaveHeightM - 2.44) + dropM; // 1-story wing ~8 ft below 2-story eave
+
+  const mk = (fp, eaveH, isMain2s) => ({
+    ...fp,
+    eaveH,
+    ridgeH: eaveH + fp.halfSpan * pitchRatio,
+    pitchRatio,
+    isMain2s
+  });
+
+  if (cfg.roofType === "front-gable") {
+    return [mk(ROOF_FOOTPRINTS.fullFrontGable, eave2, true)];
+  }
+  if (cfg.roofType === "side-gable") {
+    return [mk(ROOF_FOOTPRINTS.fullSideGable, eave2, true)];
+  }
+  // Default "cross-gable": actual 2-story front-gable (west ~69%) + 1-story side-gable east wing (east ~31%)
+  return [
+    mk(ROOF_FOOTPRINTS.main2s, eave2, true),
+    mk(ROOF_FOOTPRINTS.eastWing, eave1, false)
+  ];
+}
 
 // ============================================================================
 // 2. ACCURATE NOAA / JEAN MEEUS SOLAR POSITION ENGINE (with US Eastern DST)
@@ -589,12 +746,28 @@ function distToSeg(x, y, ax, ay, bx, by) {
   return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
 }
 
-// Gable roof height at point (x,y) inside main house rectangle
-function mainHouseRoofHeight(x, y, eaveH, ridgeH) {
-  const d = distToSeg(x, y, MAIN_RIDGE[0][0], MAIN_RIDGE[0][1], MAIN_RIDGE[1][0], MAIN_RIDGE[1][1]);
-  const halfSpan = 5.0; // half of 10.0m depth
-  const frac = Math.max(0, 1 - d / halfSpan);
-  return eaveH + (ridgeH - eaveH) * frac;
+// Exact gable roof height at point (x,y) inside a gable prism
+function gablePrismHeight(x, y, prism) {
+  const r0 = prism.ridge[0], r1 = prism.ridge[1];
+  const d = distToSeg(x, y, r0[0], r0[1], r1[0], r1[1]);
+  const frac = Math.max(0, 1 - d / prism.halfSpan);
+  return prism.eaveH + (prism.ridgeH - prism.eaveH) * frac;
+}
+
+// Analytically exact 3D ray-vs-gable-prism intersection.
+// Because roofHeight(P + t*D) - t*tanEl is piecewise linear with at most one crease at the ridge,
+// checking entry t0, exit t1, and ridge crossing tRidge is 100% exact (matches projected 3D hull).
+function rayHitsGablePrism(px, py, sdx, sdy, tanEl, prism) {
+  const iv = rayPolyInterval(px, py, sdx, sdy, prism.poly);
+  if (!iv) return false;
+  const [t0, t1] = iv;
+  if (t0 * tanEl <= prism.eaveH) return true;
+  if (t0 * tanEl <= gablePrismHeight(px + t0 * sdx, py + t0 * sdy, prism)) return true;
+  if (t1 * tanEl <= gablePrismHeight(px + t1 * sdx, py + t1 * sdy, prism)) return true;
+  const r0 = prism.ridge[0], r1 = prism.ridge[1];
+  const tRidge = raySegIntersect(px, py, sdx, sdy, r0[0], r0[1], r1[0], r1[1]);
+  if (tRidge !== null && tRidge * tanEl <= prism.ridgeH) return true;
+  return false;
 }
 
 // 2D Convex Hull (Andrew's monotone chain) for exact projected shadow silhouettes
@@ -636,34 +809,16 @@ function evalPointSun(px, py, sun, cfg) {
   const sdx = Math.sin(azRad); // unit vector TOWARD sun (East)
   const sdy = Math.cos(azRad); // unit vector TOWARD sun (North)
 
-  // 1. Main house — exact 3D gable roof ray check
-  const houseScale = cfg.houseRidgeM / 9.14;
-  const mainEave = MAIN_BLDG.eaveH * houseScale;
-  const mainRidge = cfg.houseRidgeM;
-  const ivMain = rayPolyInterval(px, py, sdx, sdy, MAIN_BLDG.poly);
-  if (ivMain) {
-    const [t0, t1] = ivMain;
-    // Check eave wall hit first
-    if (t0 * tanEl <= mainEave) return { sun: 0, cause: "Main House" };
-    // Sample roof slope across ray transit
-    for (let k = 0; k <= 5; k++) {
-      const t = t0 + (t1 - t0) * (k / 5);
-      const rx = px + t * sdx, ry = py + t * sdy;
-      if (t * tanEl <= mainHouseRoofHeight(rx, ry, mainEave, mainRidge)) {
-        return { sun: 0, cause: "Main House Roof" };
-      }
+  // 1 & 2. Main house & attached east wing — exact 3D pitched gable roof ray checks
+  const housePrisms = cfg.housePrisms || getHousePrisms(cfg);
+  for (let i = 0; i < housePrisms.length; i++) {
+    if (rayHitsGablePrism(px, py, sdx, sdy, tanEl, housePrisms[i])) {
+      return { sun: 0, cause: housePrisms[i].label };
     }
   }
 
-  // 2. Attached 1-story garage wing
-  const ivGar = rayPolyInterval(px, py, sdx, sdy, GIS.garage.poly);
-  if (ivGar && ivGar[0] * tanEl <= GIS.garage.ridgeH * 0.85) {
-    return { sun: 0, cause: "Garage Wing" };
-  }
-
-  // 3. Backyard shed
-  const ivShed = rayPolyInterval(px, py, sdx, sdy, GIS.shed.poly);
-  if (ivShed && ivShed[0] * tanEl <= GIS.shed.ridgeH * 0.88) {
+  // 3. Backyard shed (front-gable roof)
+  if (rayHitsGablePrism(px, py, sdx, sdy, tanEl, ROOF_FOOTPRINTS.shed)) {
     return { sun: 0, cause: "Backyard Shed" };
   }
 
@@ -1056,7 +1211,7 @@ function answerQuestion(rawQ, durationOverrideMin = null) {
   } else {
     let driverTxt = "";
     if (zoneKey === "backyard") {
-      driverTxt = `Because the house sits to the SSE of the fenced backyard, morning sun casts a long house shadow across the lawn (${Math.round(prePct)}% sunlit earlier), while midday/early-afternoon sun climbs to ${Math.round(best.maxElev)}° and shrinks the house shadow to just behind the rear wall. Later in the afternoon (${Math.round(postPct)}% sunlit), low western sun brings shadows from the SW/W treeline and the neighboring house to the west.`;
+      driverTxt = `Because the 2-story front-gable house sits to the SSE of the fenced backyard (with a steep ${cfg.roofPitch}/12 pitch peaking at ${Math.round(cfg.housePrisms[0].ridgeH / 0.3048)} ft and a lower cross-gable east wing), low sun projects a peaked gable shadow across the center-west lawn (${Math.round(prePct)}% sunlit earlier) while the east lawn clears sooner. Midday/early-afternoon sun climbs to ${Math.round(best.maxElev)}° and pulls the roof shadow back toward the house before low western sun (${Math.round(postPct)}% sunlit) brings shadows from the west treeline and neighbor.`;
     } else if (zoneKey === "deck") {
       driverTxt = `The rear deck sits directly against the NNW wall of the house, so it stays shaded during low morning/midday sun until the sun climbs high enough or swings WSW past the house edge.`;
     } else if (zoneKey === "frontyard") {
@@ -1133,7 +1288,7 @@ function getDateParts() {
 
 function getConfig() {
   const { month } = getDateParts();
-  return {
+  const cfg = {
     month,
     zonesOn: document.getElementById("chkZones").checked,
     parcelOn: document.getElementById("chkParcel").checked,
@@ -1142,9 +1297,37 @@ function getConfig() {
     neighborsOn: document.getElementById("chkNeighbors").checked,
     treesOn: document.getElementById("chkTrees").checked,
     treeHeightM: parseFloat(document.getElementById("sldTreeH").value) * 0.3048,
-    houseRidgeM: parseFloat(document.getElementById("sldHouseH").value) * 0.3048,
+    roofType: document.getElementById("selRoofType").value,
+    roofPitch: parseFloat(document.getElementById("sldRoofPitch").value),
+    eaveHeightM: parseFloat(document.getElementById("sldEaveH").value) * 0.3048,
+    walkoutDropM: parseFloat(document.getElementById("sldWalkoutDrop").value) * 0.3048,
     foliageMode: document.getElementById("selFoliage").value
   };
+  cfg.housePrisms = getHousePrisms(cfg);
+  return cfg;
+}
+
+function updateRoofLabels() {
+  const pitch = parseFloat(document.getElementById("sldRoofPitch").value);
+  const eaveFt = parseFloat(document.getElementById("sldEaveH").value);
+  const dropFt = parseFloat(document.getElementById("sldWalkoutDrop").value);
+  const deg = Math.round(Math.atan(pitch / 12) * RAD);
+  const pitchStr = Number.isInteger(pitch) ? `${pitch}/12` : `${pitch.toFixed(1)}/12`;
+  document.getElementById("lblRoofPitch").textContent = `${pitchStr} (${deg}°)`;
+  document.getElementById("lblEaveH").textContent = `${Number.isInteger(eaveFt) ? eaveFt : eaveFt.toFixed(1)} ft`;
+  document.getElementById("lblWalkoutDrop").textContent = `+${Number.isInteger(dropFt) ? dropFt : dropFt.toFixed(1)} ft`;
+
+  const prisms = getHousePrisms({
+    roofType: document.getElementById("selRoofType").value,
+    roofPitch: pitch,
+    eaveHeightM: eaveFt * 0.3048,
+    walkoutDropM: dropFt * 0.3048
+  });
+  const mainPeakFt = (prisms[0].ridgeH / 0.3048).toFixed(1);
+  const wingPeakFt = prisms.length > 1 ? (prisms[1].ridgeH / 0.3048).toFixed(1) : null;
+  document.getElementById("lblRoofPeaks").textContent = wingPeakFt
+    ? `Backyard Eff. Ridge: Main ${mainPeakFt} ft · E Wing ${wingPeakFt} ft`
+    : `Backyard Eff. Ridge: Main ${mainPeakFt} ft`;
 }
 
 // ============================================================================
@@ -1152,6 +1335,8 @@ function getConfig() {
 // ============================================================================
 const mapCanvas = document.getElementById("mapCanvas");
 const mapCtx = mapCanvas.getContext("2d");
+const shadowCanvas = document.createElement("canvas");
+const shadowCtx = shadowCanvas.getContext("2d");
 const curveCanvas = document.getElementById("curveCanvas");
 const curveCtx = curveCanvas.getContext("2d");
 
@@ -1265,7 +1450,7 @@ function drawPoly(ctx, poly, W, H, fill, stroke, lineWidth = 1, dash = null) {
 
 function computeHeatmap(cfg) {
   const { year, month, day } = getDateParts();
-  const key = `${state.dateStr}|${cfg.treeHeightM.toFixed(1)}|${cfg.houseRidgeM.toFixed(1)}|${cfg.fenceOn}|${cfg.neighborsOn}|${cfg.treesOn}|${cfg.foliageMode}`;
+  const key = `${state.dateStr}|${cfg.treeHeightM.toFixed(1)}|${cfg.roofType}|${cfg.roofPitch.toFixed(1)}|${cfg.eaveHeightM.toFixed(2)}|${cfg.walkoutDropM.toFixed(2)}|${cfg.fenceOn}|${cfg.neighborsOn}|${cfg.treesOn}|${cfg.foliageMode}`;
   if (state.heatmapCacheKey === key && state.heatmapGrid) return state.heatmapGrid;
 
   const times = getSunTimes(year, month, day);
@@ -1346,6 +1531,48 @@ function drawBuildingShadow(ctx, poly, eaveH, ridgePts, ridgeH, sun, W, H, fill)
   }
   const hull = convexHull(pts);
   drawPoly(ctx, hull, W, H, fill, null);
+}
+
+// Compute dynamic roof slope color from sun incidence angle on pitched roof plane
+function shadedRoofColor(slopeNormXY, pitchRatio, sun, lightTheme, isMain2s) {
+  const pitchRad = Math.atan(pitchRatio);
+  const sinP = Math.sin(pitchRad), cosP = Math.cos(pitchRad);
+  const nx = slopeNormXY[0] * sinP, ny = slopeNormXY[1] * sinP, nz = cosP;
+  let lit = 0.5;
+  if (sun.elevation > 0.5) {
+    const elRad = sun.elevation * DEG, azRad = sun.azimuth * DEG;
+    const sx = Math.cos(elRad) * Math.sin(azRad);
+    const sy = Math.cos(elRad) * Math.cos(azRad);
+    const sz = Math.sin(elRad);
+    lit = Math.max(0, Math.min(1, nx * sx + ny * sy + nz * sz));
+  } else {
+    lit = 0.15;
+  }
+  // Interpolate slate shingle tone from shadowed to sunlit
+  const baseDark = isMain2s ? (lightTheme ? [48, 60, 78] : [42, 54, 70]) : (lightTheme ? [38, 48, 64] : [34, 44, 58]);
+  const baseLit  = isMain2s ? (lightTheme ? [116, 134, 158] : [108, 126, 150]) : (lightTheme ? [96, 112, 134] : [88, 104, 126]);
+  const t = 0.12 + 0.88 * Math.pow(lit, 0.85);
+  const r = Math.round(baseDark[0] + (baseLit[0] - baseDark[0]) * t);
+  const g = Math.round(baseDark[1] + (baseLit[1] - baseDark[1]) * t);
+  const b = Math.round(baseDark[2] + (baseLit[2] - baseDark[2]) * t);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawGableRoof(ctx, prism, sun, W, H, strokeColor, lightTheme) {
+  const cA = shadedRoofColor(prism.normA, prism.pitchRatio, sun, lightTheme, prism.isMain2s);
+  const cB = shadedRoofColor(prism.normB, prism.pitchRatio, sun, lightTheme, prism.isMain2s);
+  drawPoly(ctx, prism.slopeA, W, H, cA, null);
+  drawPoly(ctx, prism.slopeB, W, H, cB, null);
+  drawPoly(ctx, prism.poly, W, H, null, strokeColor, prism.isMain2s ? 1.8 : 1.3);
+  // Crisp ridge line
+  const [rx0, ry0] = w2s(prism.ridge[0][0], prism.ridge[0][1], W, H);
+  const [rx1, ry1] = w2s(prism.ridge[1][0], prism.ridge[1][1], W, H);
+  ctx.beginPath();
+  ctx.moveTo(rx0, ry0);
+  ctx.lineTo(rx1, ry1);
+  ctx.strokeStyle = prism.isMain2s ? "#f8fafc" : "rgba(241, 245, 249, 0.82)";
+  ctx.lineWidth = prism.isMain2s ? 1.8 : 1.3;
+  ctx.stroke();
 }
 
 function drawMap() {
@@ -1491,6 +1718,16 @@ function drawMap() {
         mapCtx.restore();
       }
 
+      // 7b–7d. Composite ALL solid structure shadows on offscreen buffer once so overlapping
+      // gable prisms (2-story front-gable + 1-story east wing + fence) union cleanly with no double-darkening!
+      if (shadowCanvas.width !== mapCanvas.width || shadowCanvas.height !== mapCanvas.height) {
+        shadowCanvas.width = mapCanvas.width;
+        shadowCanvas.height = mapCanvas.height;
+      }
+      shadowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      shadowCtx.clearRect(0, 0, W, H);
+      const solidShFill = isLightTheme() ? "#0f172a" : "#02060f";
+
       // 7b. Privacy Fence Shadow (6 ft)
       if (cfg.fenceOn) {
         const dFence = Math.min(25, 1.83 / tanEl);
@@ -1498,7 +1735,7 @@ function drawMap() {
         for (let i = 0; i < fPts.length - 1; i++) {
           const a = fPts[i], b = fPts[i + 1];
           const quad = [a, b, [b[0] + shx * dFence, b[1] + shy * dFence], [a[0] + shx * dFence, a[1] + shy * dFence]];
-          drawPoly(mapCtx, quad, W, H, pal.shadowBldg, null);
+          drawPoly(shadowCtx, quad, W, H, solidShFill, null);
         }
       }
 
@@ -1506,15 +1743,23 @@ function drawMap() {
       if (cfg.neighborsOn) {
         for (const b of GIS.buildings) {
           if (b.isMain) continue;
-          drawBuildingShadow(mapCtx, b.poly, (b.eaveH + b.ridgeH) * 0.5, null, 0, sun, W, H, pal.shadowBldg);
+          drawBuildingShadow(shadowCtx, b.poly, (b.eaveH + b.ridgeH) * 0.5, null, 0, sun, W, H, solidShFill);
         }
       }
 
-      // 7d. Main House (Gable Roof!), Garage, and Shed Shadows
-      const hScale = cfg.houseRidgeM / 9.14;
-      drawBuildingShadow(mapCtx, MAIN_BLDG.poly, MAIN_BLDG.eaveH * hScale, MAIN_RIDGE, cfg.houseRidgeM, sun, W, H, pal.shadowBldg);
-      drawBuildingShadow(mapCtx, GIS.garage.poly, GIS.garage.ridgeH * 0.85, null, 0, sun, W, H, pal.shadowBldg);
-      drawBuildingShadow(mapCtx, GIS.shed.poly, GIS.shed.ridgeH * 0.88, null, 0, sun, W, H, pal.shadowBldg);
+      // 7d. Main House Compound Gable Roofs (Front-Gable + Cross-Gable East Wing) & Shed Shadows
+      for (const prism of cfg.housePrisms) {
+        drawBuildingShadow(shadowCtx, prism.poly, prism.eaveH, prism.ridge, prism.ridgeH, sun, W, H, solidShFill);
+      }
+      const sp = ROOF_FOOTPRINTS.shed;
+      drawBuildingShadow(shadowCtx, sp.poly, sp.eaveH, sp.ridge, sp.ridgeH, sun, W, H, solidShFill);
+
+      mapCtx.save();
+      mapCtx.setTransform(1, 0, 0, 1, 0, 0);
+      mapCtx.globalAlpha = isLightTheme() ? 0.42 : 0.62;
+      mapCtx.drawImage(shadowCanvas, 0, 0);
+      mapCtx.restore();
+      mapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
   }
 
@@ -1568,30 +1813,22 @@ function drawMap() {
     }
   }
 
-  // Shed & Garage
-  drawPoly(mapCtx, GIS.shed.poly, W, H, pal.shedFill, pal.houseStroke, 1.2);
-  drawPoly(mapCtx, GIS.garage.poly, W, H, pal.houseRoofDark, pal.houseStroke, 1.3);
+  // Backyard Shed (sun-shaded front-gable roof)
+  const lightNow = isLightTheme();
+  drawGableRoof(mapCtx, ROOF_FOOTPRINTS.shed, sun, W, H, pal.houseStroke, lightNow);
 
-  // Main House 2-Slope Gable Roof Shading (south slope brighter, north slope darker!)
-  const p = MAIN_BLDG.poly;
-  const r0 = MAIN_RIDGE[0], r1 = MAIN_RIDGE[1];
-  drawPoly(mapCtx, [p[0], p[1], r1, r0], W, H, pal.houseRoofDark, null); // North slope
-  drawPoly(mapCtx, [r0, r1, p[2], p[3]], W, H, pal.houseRoofLight, null); // South slope
-  drawPoly(mapCtx, p, W, H, null, pal.houseStroke, 1.8);
-  // Roof ridge line
-  mapCtx.beginPath();
-  const [rx0, ry0] = w2s(r0[0], r0[1], W, H);
-  const [rx1, ry1] = w2s(r1[0], r1[1], W, H);
-  mapCtx.moveTo(rx0, ry0); mapCtx.lineTo(rx1, ry1);
-  mapCtx.strokeStyle = "#f8fafc";
-  mapCtx.lineWidth = 1.6;
-  mapCtx.stroke();
+  // Compound Gable Roofs (draw lower 1-story wing/garage first, then taller 2-story main gable on top)
+  const sortedPrisms = cfg.housePrisms.slice().sort((a, b) => (a.isMain2s ? 1 : 0) - (b.isMain2s ? 1 : 0));
+  for (const prism of sortedPrisms) {
+    drawGableRoof(mapCtx, prism, sun, W, H, pal.houseStroke, lightNow);
+  }
 
   // Key Feature Labels
   mapCtx.save();
   mapCtx.textAlign = "center";
   mapCtx.font = "600 12px system-ui, -apple-system, sans-serif";
-  const [hx, hy] = w2s(0, 0, W, H);
+  const houseLblPt = cfg.roofType === "cross-gable" ? HOUSE_BASIS.uv(-1.92, 0) : [0, 0];
+  const [hx, hy] = w2s(houseLblPt[0], houseLblPt[1], W, H);
   mapCtx.fillStyle = "#ffffff";
   mapCtx.fillText("House", hx, hy + 4);
 
@@ -2127,8 +2364,9 @@ document.getElementById("btnZoomIn").addEventListener("click", () => { state.sca
 document.getElementById("btnZoomOut").addEventListener("click", () => { state.scale = Math.max(1.2, state.scale / 1.25); drawMap(); });
 
 // Site parameters
-["chkZones", "chkParcel", "chkSunArc", "chkFence", "chkNeighbors", "chkTrees", "selFoliage"].forEach(id => {
+["chkZones", "chkParcel", "chkSunArc", "chkFence", "chkNeighbors", "chkTrees", "selFoliage", "selRoofType"].forEach(id => {
   document.getElementById(id).addEventListener("change", () => {
+    updateRoofLabels();
     state.heatmapCacheKey = "";
     runQA(document.getElementById("qaInput").value, false);
   });
@@ -2138,10 +2376,12 @@ document.getElementById("sldTreeH").addEventListener("input", e => {
   state.heatmapCacheKey = "";
   runQA(document.getElementById("qaInput").value, false);
 });
-document.getElementById("sldHouseH").addEventListener("input", e => {
-  document.getElementById("lblHouseH").textContent = `${e.target.value} ft`;
-  state.heatmapCacheKey = "";
-  runQA(document.getElementById("qaInput").value, false);
+["sldRoofPitch", "sldEaveH", "sldWalkoutDrop"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    updateRoofLabels();
+    state.heatmapCacheKey = "";
+    runQA(document.getElementById("qaInput").value, false);
+  });
 });
 document.getElementById("btnToggleSettings").addEventListener("click", () => {
   document.getElementById("settingsBody").classList.toggle("hidden");
@@ -2224,6 +2464,7 @@ if (window.matchMedia) {
 // Initial load: sync controls to current date/time, show yard view, and run today's Q&A
 document.getElementById("dateInput").value = state.dateStr;
 document.getElementById("timeSlider").value = state.minutes;
+updateRoofLabels();
 setViewPreset("yard");
 runQA(document.getElementById("qaInput").value, false);
 </script>
